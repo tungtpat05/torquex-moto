@@ -1,0 +1,50 @@
+# MediaMTX configuration for TorqueX Moto Racing Livestream Relay
+
+logLevel: info
+logDestinations: [stdout]
+
+# Control API for dynamic path management from Spring Boot
+api: yes
+apiAddress: :9997
+
+# Authentication & Permissions (v1.22+)
+authMethod: internal
+authInternalUsers:
+  # Public viewers can read HLS/WebRTC streams; local publishers (FFmpeg) can publish
+  - user: any
+    pass: ""
+    ips: []
+    permissions:
+      - action: read
+      - action: playback
+      - action: publish
+  # Allow Control API from host loopback and Docker Desktop NAT/bridge subnets
+  - user: any
+    pass: ""
+    ips: ["127.0.0.1", "::1", "172.16.0.0/12", "192.168.0.0/16", "10.0.0.0/8"]
+    permissions:
+      - action: api
+      - action: metrics
+
+# RTSP Server (ingest from FFmpeg workers / local simulator)
+rtsp: yes
+rtspAddress: :8554
+
+# HLS / Low-Latency HLS Server
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigins: ["*"]
+hlsTrustedProxies: ["127.0.0.1", "::1", "172.16.0.0/12", "192.168.0.0/16", "10.0.0.0/8"]
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+hlsPartDuration: 200ms
+
+# WebRTC Server (WHEP playback)
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigins: ["*"]
+
+# Default path rules (allow dynamic paths created via Control API / RTSP publish)
+paths:
+  all_others:

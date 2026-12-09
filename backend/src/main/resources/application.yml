@@ -42,6 +42,12 @@ cloudinary:
   api-secret: ${CLOUDINARY_API_SECRET}
   folder: ${CLOUDINARY_FOLDER:torquex-moto}
 
+media:
+  mediamtx:
+    api-url: ${MEDIAMTX_API_URL:http://localhost:9997}
+    hls-public-base-url: ${MEDIAMTX_HLS_PUBLIC_BASE_URL:/hls}
+    rtsp-ingest-base-url: ${MEDIAMTX_RTSP_INGEST_BASE_URL:rtsp://127.0.0.1:8554}
+
 logging:
   level:
 
