@@ -97,7 +97,7 @@ const LiveWatchPage = () => {
               "&:hover": { color: "#FF6700" },
             }}
           >
-            All Broadcasts
+            Back to Live
           </Button>
         </Box>
 
@@ -123,8 +123,8 @@ const LiveWatchPage = () => {
                 border: "1px solid rgba(255, 255, 255, 0.08)",
               }}
             >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 1 }}>
-                {session.raceCategory && (
+              {session.raceCategory && (
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 1 }}>
                   <Chip
                     size="small"
                     label={session.raceCategory}
@@ -137,18 +137,8 @@ const LiveWatchPage = () => {
                       fontSize: "0.7rem",
                     }}
                   />
-                )}
-                <Chip
-                  size="small"
-                  label="TORQUEX PADDOCK STREAM"
-                  sx={{
-                    backgroundColor: "rgba(255, 255, 255, 0.05)",
-                    color: "#A1A1AA",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "0.68rem",
-                  }}
-                />
-              </Box>
+                </Box>
+              )}
 
               <Typography
                 component="h1"

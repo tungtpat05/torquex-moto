@@ -212,6 +212,9 @@ const StaffLivestreamControlPage = () => {
     );
   }
 
+  const isSignalActive =
+    session.sourceType === "RELAY_HLS" ? Boolean(relayStatus?.ready) : status === "LIVE";
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
       <StaffBreadcrumbs
@@ -228,7 +231,7 @@ const StaffLivestreamControlPage = () => {
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
               <Chip
                 size="small"
-                label={status}
+                label={status === "LIVE" ? "LIVE" : status === "SCHEDULED" ? "Upcoming" : "Ended"}
                 sx={{
                   backgroundColor: status === "LIVE" ? "#FF6700" : "rgba(255,255,255,0.08)",
                   color: status === "LIVE" ? "#070709" : "#F4F4F5",
@@ -236,8 +239,9 @@ const StaffLivestreamControlPage = () => {
                   fontWeight: 900,
                 }}
               />
-              <Typography sx={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "#A1A1AA" }}>
-                {session.sourceType} • /{session.streamPath}
+              <Typography sx={{ fontSize: "0.82rem", color: "#A1A1AA" }}>
+                {session.raceCategory ? `${session.raceCategory} • ` : ""}
+                {session.sourceType === "RELAY_HLS" ? "Server Relay" : "Direct Stream"}
               </Typography>
             </Box>
             <Typography sx={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: "1.25rem", color: "#F4F4F5" }}>
@@ -289,7 +293,7 @@ const StaffLivestreamControlPage = () => {
               onClick={() => navigate(`/live/${session.id}`)}
               sx={{ borderColor: "rgba(255, 103, 0, 0.45)", color: "#FF6700", borderRadius: "8px" }}
             >
-              Public Watch Page
+              View Public Page
             </Button>
           </Box>
         </Box>
@@ -312,45 +316,35 @@ const StaffLivestreamControlPage = () => {
             viewerCount={viewerCount}
           />
 
-          {/* Relay Telemetry & Staff-only Source Failover */}
-          <SectionCard title="Video Source & MediaMTX Telemetry">
+          {/* Source Health & Failover Switching */}
+          <SectionCard title="Stream Source & Failover">
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 2 }}>
-              <Box sx={{ display: "flex", gap: 3, flexWrap: "wrap", fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
+              <Box sx={{ display: "flex", gap: 3, flexWrap: "wrap", fontSize: "0.84rem" }}>
                 <Box>
-                  <Typography variant="caption" sx={{ color: "#71717A", display: "block" }}>
-                    RELAY READY
+                  <Typography variant="caption" sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)", display: "block" }}>
+                    SIGNAL STATUS
                   </Typography>
-                  <Typography sx={{ color: relayStatus?.ready ? "#4ADE80" : "#FACC15", fontWeight: 700 }}>
-                    {relayStatus?.ready ? "READY (ONLINE)" : "STANDBY / WAITING"}
+                  <Typography sx={{ color: isSignalActive ? "#4ADE80" : "#FACC15", fontWeight: 700 }}>
+                    {isSignalActive ? "Active" : status === "ENDED" ? "Ended" : "Standby"}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: "#71717A", display: "block" }}>
-                    PUBLIC STREAM URL (SINGLE SERVER)
+                  <Typography variant="caption" sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)", display: "block" }}>
+                    ACTIVE SOURCE
                   </Typography>
-                  <Typography sx={{ color: "#E4E4E7", wordBreak: "break-all" }}>
-                    {playbackUrl || "Not assigned"}
+                  <Typography sx={{ color: "#E4E4E7", fontFamily: "var(--font-mono)", fontSize: "0.78rem", wordBreak: "break-all" }}>
+                    {session.sourceIngestUrl || playbackUrl || "Not set"}
                   </Typography>
                 </Box>
-                {session.sourceIngestUrl && (
-                  <Box>
-                    <Typography variant="caption" sx={{ color: "#71717A", display: "block" }}>
-                      ACTIVE INGEST SOURCE (STAFF ONLY)
-                    </Typography>
-                    <Typography sx={{ color: "#A1A1AA", wordBreak: "break-all" }}>
-                      {session.sourceIngestUrl}
-                    </Typography>
-                  </Box>
-                )}
               </Box>
 
               <Button
                 size="small"
                 startIcon={<RefreshIcon />}
                 onClick={() => void refreshRelayStatus()}
-                sx={{ color: "#FF6700", fontFamily: "var(--font-mono)" }}
+                sx={{ color: "#FF6700", fontWeight: 700, textTransform: "none" }}
               >
-                Check Relay
+                Refresh Status
               </Button>
             </Box>
 
@@ -359,13 +353,13 @@ const StaffLivestreamControlPage = () => {
                 <Typography
                   sx={{
                     fontFamily: "var(--font-mono)",
-                    fontSize: "0.72rem",
+                    fontSize: "0.74rem",
                     fontWeight: 700,
                     color: "#A1A1AA",
                     mb: 1.25,
                   }}
                 >
-                  BACKUP VIDEO SOURCES (STAFF ONLY — HOT FAILOVER)
+                  BACKUP SOURCES
                 </Typography>
                 <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
                   {session.backupSources.map((src, idx) => {
@@ -390,13 +384,13 @@ const StaffLivestreamControlPage = () => {
                         }}
                       >
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography sx={{ fontWeight: 700, fontSize: "0.84rem", color: "#F4F4F5" }}>
-                            {src.label} {isCurrent ? "• ACTIVE" : ""}
+                          <Typography sx={{ fontWeight: 700, fontSize: "0.86rem", color: "#F4F4F5" }}>
+                            {src.label} {isCurrent ? "• Active" : ""}
                           </Typography>
                           <Typography
                             variant="caption"
                             sx={{
-                              color: "#71717A",
+                              color: "#A1A1AA",
                               fontFamily: "var(--font-mono)",
                               display: "block",
                               wordBreak: "break-all",
@@ -415,6 +409,7 @@ const StaffLivestreamControlPage = () => {
                             flexShrink: 0,
                             borderRadius: "8px",
                             fontWeight: 700,
+                            textTransform: "none",
                             ...(isCurrent
                               ? { borderColor: "rgba(255, 103, 0, 0.45)", color: "#FF6700" }
                               : {
@@ -424,7 +419,7 @@ const StaffLivestreamControlPage = () => {
                                 }),
                           }}
                         >
-                          {isCurrent ? "Active" : "Switch Source"}
+                          {isCurrent ? "Active" : "Switch"}
                         </Button>
                       </Box>
                     );
@@ -437,8 +432,8 @@ const StaffLivestreamControlPage = () => {
           {/* Banned Users */}
           <SectionCard title={`Banned Users (${bans.length})`}>
             {bans.length === 0 ? (
-              <Typography variant="body2" sx={{ color: "#71717A" }}>
-                No banned users in this livestream session.
+              <Typography variant="body2" sx={{ color: "#A1A1AA" }}>
+                No banned users in this livestream.
               </Typography>
             ) : (
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -499,7 +494,7 @@ const StaffLivestreamControlPage = () => {
       <ConfirmDialog
         open={confirmEndOpen}
         title={`End "${session.title}"?`}
-        description="Stopping the broadcast terminates any active MediaMTX relay and closes live chat."
+        description="Stopping this broadcast ends the stream and closes live chat."
         confirmLabel="End Broadcast"
         cancelLabel="Cancel"
         tone="danger"

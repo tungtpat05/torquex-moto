@@ -24,7 +24,6 @@ import StopIcon from "@mui/icons-material/Stop";
 import SettingsRemoteIcon from "@mui/icons-material/SettingsRemote";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useLocation, useNavigate } from "react-router-dom";
 import StaffBreadcrumbs from "../../components/staff/common/StaffBreadcrumbs";
@@ -59,7 +58,7 @@ function renderStatusChip(status: LivestreamStatus) {
     return (
       <Chip
         size="small"
-        label="SCHEDULED"
+        label="Upcoming"
         sx={{
           backgroundColor: "rgba(59, 130, 246, 0.12)",
           color: "#93C5FD",
@@ -74,11 +73,11 @@ function renderStatusChip(status: LivestreamStatus) {
   return (
     <Chip
       size="small"
-      label="ENDED"
+      label="Ended"
       sx={{
-        backgroundColor: "rgba(113, 113, 122, 0.14)",
+        backgroundColor: "rgba(161, 161, 170, 0.12)",
         color: "#A1A1AA",
-        border: "1px solid rgba(255, 255, 255, 0.14)",
+        border: "1px solid rgba(255, 255, 255, 0.16)",
         fontFamily: "var(--font-mono)",
         fontWeight: 700,
         fontSize: "0.7rem",
@@ -184,7 +183,7 @@ const StaffLivestreamsPage = () => {
               size="small"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search title, category, or stream path..."
+              placeholder="Search by title or category..."
               sx={{ minWidth: 260, flex: 1, maxWidth: 380 }}
             />
             <TextField
@@ -196,9 +195,9 @@ const StaffLivestreamsPage = () => {
               sx={{ minWidth: 160 }}
             >
               <MenuItem value="">All Statuses</MenuItem>
-              <MenuItem value="LIVE">LIVE</MenuItem>
-              <MenuItem value="SCHEDULED">SCHEDULED</MenuItem>
-              <MenuItem value="ENDED">ENDED</MenuItem>
+              <MenuItem value="LIVE">Live</MenuItem>
+              <MenuItem value="SCHEDULED">Upcoming</MenuItem>
+              <MenuItem value="ENDED">Ended</MenuItem>
             </TextField>
           </Box>
 
@@ -260,7 +259,7 @@ const StaffLivestreamsPage = () => {
           {error}
         </Alert>
       ) : (
-        <SectionCard title={`Race Broadcasts (${filtered.length})`}>
+        <SectionCard title={`Broadcasts (${filtered.length})`}>
           {filtered.length === 0 ? (
             <Box sx={{ py: 6, textAlign: "center" }}>
               <Typography sx={{ color: "#A1A1AA", mb: 2 }}>
@@ -280,19 +279,19 @@ const StaffLivestreamsPage = () => {
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ color: "#71717A", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
+                    <TableCell sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
                       BROADCAST
                     </TableCell>
-                    <TableCell sx={{ color: "#71717A", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
-                      SOURCE / PATH
+                    <TableCell sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
+                      DELIVERY
                     </TableCell>
-                    <TableCell sx={{ color: "#71717A", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
+                    <TableCell sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
                       STATUS
                     </TableCell>
-                    <TableCell sx={{ color: "#71717A", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
+                    <TableCell sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
                       VIEWERS / PEAK
                     </TableCell>
-                    <TableCell align="right" sx={{ color: "#71717A", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
+                    <TableCell align="right" sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
                       ACTIONS
                     </TableCell>
                   </TableRow>
@@ -304,16 +303,13 @@ const StaffLivestreamsPage = () => {
                         <Typography sx={{ fontWeight: 700, color: "#F4F4F5", fontSize: "0.9rem" }}>
                           {s.title}
                         </Typography>
-                        <Typography variant="caption" sx={{ color: "#71717A", fontFamily: "var(--font-mono)" }}>
+                        <Typography variant="caption" sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)" }}>
                           {s.raceCategory || "General"}
                         </Typography>
                       </TableCell>
                       <TableCell>
-                        <Typography sx={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: "#E4E4E7" }}>
-                          {s.sourceType}
-                        </Typography>
-                        <Typography variant="caption" sx={{ fontFamily: "var(--font-mono)", color: "#71717A" }}>
-                          /{s.streamPath}
+                        <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: "#E4E4E7" }}>
+                          {s.sourceType === "RELAY_HLS" ? "Server Relay" : "Direct Stream"}
                         </Typography>
                       </TableCell>
                       <TableCell>{renderStatusChip(s.status)}</TableCell>
@@ -321,7 +317,7 @@ const StaffLivestreamsPage = () => {
                         {s.currentViewers} / {s.peakViewers ?? 0}
                       </TableCell>
                       <TableCell align="right">
-                        <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                        <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
                           {s.status === "SCHEDULED" && (
                             <Tooltip title="Go Live">
                               <IconButton
@@ -348,26 +344,28 @@ const StaffLivestreamsPage = () => {
                               </IconButton>
                             </Tooltip>
                           )}
-                          <Tooltip title="Open Control Room">
-                            <IconButton
-                              size="small"
-                              onClick={() => navigate(`/staff/livestream/${s.id}/control`)}
-                              aria-label="Open control room"
-                              sx={{ color: "#FF6700" }}
-                            >
-                              <SettingsRemoteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Open Public Watch Page">
-                            <IconButton
-                              size="small"
-                              onClick={() => navigate(`/live/${s.id}`)}
-                              aria-label="Open public watch page"
-                              sx={{ color: "#A1A1AA" }}
-                            >
-                              <OpenInNewIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<SettingsRemoteIcon sx={{ fontSize: "15px !important" }} />}
+                            onClick={() => navigate(`/staff/livestream/${s.id}/control`)}
+                            sx={{
+                              borderColor: "rgba(255, 103, 0, 0.45)",
+                              color: "#FF6700",
+                              fontSize: "0.76rem",
+                              fontWeight: 700,
+                              textTransform: "none",
+                              borderRadius: "6px",
+                              px: 1.25,
+                              py: 0.35,
+                              "&:hover": {
+                                borderColor: "#FF6700",
+                                backgroundColor: "rgba(255, 103, 0, 0.10)",
+                              },
+                            }}
+                          >
+                            Control
+                          </Button>
                           <Tooltip title="Edit Broadcast">
                             <IconButton
                               size="small"
@@ -404,7 +402,7 @@ const StaffLivestreamsPage = () => {
       <ConfirmDialog
         open={Boolean(confirmEndTarget)}
         title={`End "${confirmEndTarget?.title || ""}"?`}
-        description="Ending this broadcast stops the MediaMTX relay (if active) and closes live chat."
+        description="Stopping this broadcast ends the active stream and closes live chat."
         confirmLabel="End Broadcast"
         cancelLabel="Keep Live"
         tone="danger"

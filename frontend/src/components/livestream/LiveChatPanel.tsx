@@ -16,6 +16,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import BlockIcon from "@mui/icons-material/Block";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LiveChatMessage, LivestreamStatus } from "../../types/livestream";
 
@@ -109,6 +110,7 @@ const LiveChatPanel = ({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          gap: 1,
         }}
       >
         <Typography
@@ -116,28 +118,27 @@ const LiveChatPanel = ({
             fontFamily: "var(--font-display)",
             fontWeight: 800,
             fontSize: "0.95rem",
-            letterSpacing: "0.02em",
             color: "#F4F4F5",
           }}
         >
-          PADDOCK LIVE CHAT
+          Live Chat
         </Typography>
 
-        <Chip
-          size="small"
-          label={connected ? "CONNECTED" : "CONNECTING"}
-          sx={{
-            height: 22,
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.64rem",
-            fontWeight: 700,
-            backgroundColor: connected ? "rgba(34, 197, 94, 0.12)" : "rgba(250, 204, 21, 0.12)",
-            color: connected ? "#4ADE80" : "#FACC15",
-            border: connected
-              ? "1px solid rgba(34, 197, 94, 0.28)"
-              : "1px solid rgba(250, 204, 21, 0.28)",
-          }}
-        />
+        {!connected && (
+          <Chip
+            size="small"
+            label="Reconnecting..."
+            sx={{
+              height: 22,
+              fontFamily: "var(--font-mono)",
+              fontSize: "0.66rem",
+              fontWeight: 700,
+              backgroundColor: "rgba(250, 204, 21, 0.12)",
+              color: "#FACC15",
+              border: "1px solid rgba(250, 204, 21, 0.28)",
+            }}
+          />
+        )}
       </Box>
 
       {/* Pinned Message Banner */}
@@ -210,16 +211,22 @@ const LiveChatPanel = ({
             sx={{
               flex: 1,
               display: "flex",
+              flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
               textAlign: "center",
-              px: 2,
+              px: 2.5,
+              gap: 0.75,
             }}
           >
-            <Typography variant="body2" sx={{ color: "#71717A", fontSize: "0.85rem" }}>
+            <ChatBubbleOutlineIcon sx={{ fontSize: 28, color: "#A1A1AA", opacity: 0.75 }} />
+            <Typography sx={{ color: "#E4E4E7", fontSize: "0.88rem", fontWeight: 600 }}>
+              No messages yet
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#A1A1AA", fontSize: "0.8rem" }}>
               {status === "LIVE"
-                ? "No messages yet. Start the paddock conversation!"
-                : "Chat history is quiet right now."}
+                ? "Say hello to start the conversation."
+                : "Chat opens when the broadcast starts."}
             </Typography>
           </Box>
         ) : (
@@ -389,12 +396,12 @@ const LiveChatPanel = ({
         </Alert>
       )}
 
-      {/* Input Area (Option 1: Authenticated users only) */}
+      {/* Input Area */}
       <Box
         sx={{
           p: 1.5,
           borderTop: "1px solid rgba(255, 255, 255, 0.08)",
-          backgroundColor: "#16161D",
+          backgroundColor: "#14141B",
         }}
       >
         {!isLogin ? (
@@ -417,52 +424,67 @@ const LiveChatPanel = ({
               },
             }}
           >
-            Sign in to join race chat
+            Sign in to chat
           </Button>
         ) : (
-          <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", gap: 1 }}>
-            <TextField
-              fullWidth
-              size="small"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              disabled={status !== "LIVE"}
-              placeholder={
-                status === "LIVE"
-                  ? "Send a message to the paddock..."
-                  : "Chat opens when stream is LIVE"
-              }
-              inputProps={{ maxLength: 500, "aria-label": "Live chat message input" }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  backgroundColor: "#0F0F14",
-                  color: "#F4F4F5",
+          <Box>
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", gap: 1 }}>
+              <TextField
+                fullWidth
+                size="small"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                disabled={status !== "LIVE"}
+                placeholder={status === "LIVE" ? "Say something..." : "Chat opens when live"}
+                inputProps={{ maxLength: 500, "aria-label": "Live chat message input" }}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    backgroundColor: "#1C1C26",
+                    color: "#F4F4F5",
+                    borderRadius: "8px",
+                    fontSize: "0.86rem",
+                    "& input::placeholder": {
+                      color: "#A1A1AA",
+                      opacity: 1,
+                    },
+                    "& fieldset": { borderColor: "rgba(255, 255, 255, 0.18)" },
+                    "&:hover fieldset": { borderColor: "#FF6700" },
+                    "&.Mui-focused fieldset": { borderColor: "#FF6700" },
+                  },
+                }}
+              />
+              <IconButton
+                type="submit"
+                disabled={status !== "LIVE" || !draft.trim()}
+                aria-label="Send chat message"
+                sx={{
+                  backgroundColor: "#FF6700",
+                  color: "#070709",
                   borderRadius: "8px",
-                  fontSize: "0.86rem",
-                  "& fieldset": { borderColor: "rgba(255, 255, 255, 0.14)" },
-                  "&:hover fieldset": { borderColor: "#FF6700" },
-                  "&.Mui-focused fieldset": { borderColor: "#FF6700" },
-                },
-              }}
-            />
-            <IconButton
-              type="submit"
-              disabled={status !== "LIVE" || !draft.trim()}
-              aria-label="Send chat message"
-              sx={{
-                backgroundColor: "#FF6700",
-                color: "#070709",
-                borderRadius: "8px",
-                px: 1.25,
-                "&:hover": { backgroundColor: "#FF7D24" },
-                "&.Mui-disabled": {
-                  backgroundColor: "rgba(255, 255, 255, 0.08)",
-                  color: "#71717A",
-                },
-              }}
-            >
-              <SendIcon fontSize="small" />
-            </IconButton>
+                  px: 1.25,
+                  "&:hover": { backgroundColor: "#FF7D24" },
+                  "&.Mui-disabled": {
+                    backgroundColor: "rgba(255, 255, 255, 0.10)",
+                    color: "#A1A1AA",
+                  },
+                }}
+              >
+                <SendIcon fontSize="small" />
+              </IconButton>
+            </Box>
+            {draft.length >= 400 && (
+              <Typography
+                sx={{
+                  mt: 0.5,
+                  textAlign: "right",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: "0.68rem",
+                  color: draft.length >= 490 ? "#FCA5A5" : "#A1A1AA",
+                }}
+              >
+                {draft.length}/500
+              </Typography>
+            )}
           </Box>
         )}
       </Box>

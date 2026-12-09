@@ -3,7 +3,7 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
+  Collapse,
   FormControl,
   Grid,
   IconButton,
@@ -16,6 +16,8 @@ import {
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -39,26 +41,6 @@ interface LivestreamFormProps {
   initialData?: LivestreamStaffSession | null;
 }
 
-const DIRECT_PRESETS = [
-  { label: "Canal Motor (720p)", url: "https://digicom.hls.iptvdc.com/canalmotor/index.m3u8" },
-  { label: "Mux ABR Test (1080p)", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
-  {
-    label: "Choppertown (720p)",
-    url: "https://linear-11.frequency.stream/dist/glewedtv/11/hls/master/playlist.m3u8",
-  },
-];
-
-const RELAY_PRESETS = [
-  {
-    label: "Automoto la chaine (No CORS)",
-    url: "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/automoto/live.livx/playlist.m3u8",
-  },
-  {
-    label: "Fierro a Fondo TV (HTTP)",
-    url: "http://45.70.201.81:8000/play/a00x/index.m3u8",
-  },
-];
-
 function toDateTimeLocalInput(iso?: string | null): string {
   if (!iso) return "";
   return iso.slice(0, 16);
@@ -72,6 +54,7 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(
     (location.state as { toast?: string } | null)?.toast || null
   );
@@ -127,13 +110,15 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
         backupSources: initialData.backupSources || [],
         scheduledAt: toDateTimeLocalInput(initialData.scheduledAt),
       });
+      if (initialData.sourceHeaders?.Referer || initialData.sourceHeaders?.["User-Agent"]) {
+        setShowAdvanced(true);
+      }
     }
   }, [mode, initialData, reset]);
 
   const title = watch("title");
   const thumbnailUrl = watch("thumbnailUrl");
   const sourceType = watch("sourceType");
-  const streamPath = watch("streamPath");
 
   const handleThumbnailUpload = async (file: File) => {
     setUploading(true);
@@ -335,8 +320,8 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
           </SectionCard>
 
           <SectionCard
-            title="Stream Source & MediaMTX Relay"
-            subtitle="Choose DIRECT_HLS for CORS-enabled .m3u8 feeds, or RELAY_HLS to pull external streams via MediaMTX/FFmpeg."
+            title="Video Source"
+            subtitle="Stream directly from an .m3u8 link, or relay through the server for restricted or HTTP feeds."
           >
             <Grid container spacing={2.5}>
               <Grid size={{ xs: 12 }}>
@@ -350,7 +335,7 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
                       mb: 0.5,
                     }}
                   >
-                    INGEST / DELIVERY MODE
+                    DELIVERY MODE
                   </Typography>
                   <Controller
                     name="sourceType"
@@ -359,37 +344,18 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
                       <RadioGroup row {...field}>
                         <FormControlLabel
                           value="DIRECT_HLS"
-                          control={<Radio sx={{ color: "#71717A", "&.Mui-checked": { color: "#FF6700" } }} />}
-                          label="DIRECT_HLS (Browser hls.js direct)"
+                          control={<Radio sx={{ color: "#A1A1AA", "&.Mui-checked": { color: "#FF6700" } }} />}
+                          label="Direct Stream (.m3u8)"
                         />
                         <FormControlLabel
                           value="RELAY_HLS"
-                          control={<Radio sx={{ color: "#71717A", "&.Mui-checked": { color: "#FF6700" } }} />}
-                          label="RELAY_HLS (MediaMTX server pull/remux)"
+                          control={<Radio sx={{ color: "#A1A1AA", "&.Mui-checked": { color: "#FF6700" } }} />}
+                          label="Server Relay (Proxy / Anti-CORS)"
                         />
                       </RadioGroup>
                     )}
                   />
                 </FormControl>
-              </Grid>
-
-              <Grid size={{ xs: 12 }}>
-                <Controller
-                  name="streamPath"
-                  control={control}
-                  render={({ field, fieldState }) => (
-                    <TextField
-                      {...field}
-                      id="livestream-stream-path"
-                      fullWidth
-                      label="STREAM PATH SLUG (OPTIONAL)"
-                      placeholder="Auto-generated from title if left blank (e.g. motogp-sepang)"
-                      error={Boolean(fieldState.error)}
-                      helperText={fieldState.error?.message}
-                      disabled={isSubmitting || mode === "edit"}
-                    />
-                  )}
-                />
               </Grid>
 
               {sourceType === "DIRECT_HLS" ? (
@@ -403,141 +369,135 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
                         id="livestream-playback-url"
                         required
                         fullWidth
-                        label="DIRECT PLAYBACK HLS URL (.m3u8)"
-                        placeholder="https://...index.m3u8 or /hls/race-demo/index.m3u8"
+                        label="STREAM URL (.M3U8)"
+                        placeholder="https://example.com/live/playlist.m3u8"
                         error={Boolean(fieldState.error)}
                         helperText={fieldState.error?.message}
                         disabled={isSubmitting}
                       />
                     )}
                   />
-                  <Box sx={{ mt: 1.25, display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
-                    <Typography variant="caption" sx={{ color: "#71717A", fontFamily: "var(--font-mono)" }}>
-                      Quick Test Presets:
-                    </Typography>
-                    {DIRECT_PRESETS.map((preset) => (
-                      <Chip
-                        key={preset.label}
-                        size="small"
-                        label={preset.label}
-                        onClick={() =>
-                          setValue("playbackUrl", preset.url, { shouldValidate: true, shouldDirty: true })
-                        }
-                        sx={{
-                          cursor: "pointer",
-                          backgroundColor: "rgba(255, 103, 0, 0.12)",
-                          color: "#FF6700",
-                          fontFamily: "var(--font-mono)",
-                          fontSize: "0.7rem",
-                        }}
-                      />
-                    ))}
-                  </Box>
                 </Grid>
               ) : (
-                <>
-                  <Grid size={{ xs: 12 }}>
-                    <Controller
-                      name="sourceIngestUrl"
-                      control={control}
-                      render={({ field, fieldState }) => (
-                        <TextField
-                          {...field}
-                          id="livestream-ingest-url"
-                          required
-                          fullWidth
-                          label="UPSTREAM SOURCE URL (HIDDEN FROM PUBLIC API)"
-                          placeholder="https://upstream.example/live.m3u8 or rtsp://..."
-                          error={Boolean(fieldState.error)}
-                          helperText={fieldState.error?.message}
-                          disabled={isSubmitting}
-                        />
-                      )}
-                    />
-                    <Box sx={{ mt: 1.25, display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
-                      <Typography variant="caption" sx={{ color: "#71717A", fontFamily: "var(--font-mono)" }}>
-                        Relay Test Presets:
-                      </Typography>
-                      {RELAY_PRESETS.map((preset) => (
-                        <Chip
-                          key={preset.label}
-                          size="small"
-                          label={preset.label}
-                          onClick={() =>
-                            setValue("sourceIngestUrl", preset.url, {
-                              shouldValidate: true,
-                              shouldDirty: true,
-                            })
-                          }
-                          sx={{
-                            cursor: "pointer",
-                            backgroundColor: "rgba(255, 103, 0, 0.12)",
-                            color: "#FF6700",
-                            fontFamily: "var(--font-mono)",
-                            fontSize: "0.7rem",
-                          }}
-                        />
-                      ))}
-                    </Box>
-                  </Grid>
-
-                  <Grid size={{ xs: 12, sm: 6 }}>
-                    <Controller
-                      name="refererHeader"
-                      control={control}
-                      render={({ field, fieldState }) => (
-                        <TextField
-                          {...field}
-                          id="livestream-referer"
-                          fullWidth
-                          label="CUSTOM REFERER HEADER (OPTIONAL)"
-                          placeholder="https://upstream-site.com/"
-                          error={Boolean(fieldState.error)}
-                          helperText={fieldState.error?.message}
-                          disabled={isSubmitting}
-                        />
-                      )}
-                    />
-                  </Grid>
-
-                  <Grid size={{ xs: 12, sm: 6 }}>
-                    <Controller
-                      name="userAgentHeader"
-                      control={control}
-                      render={({ field, fieldState }) => (
-                        <TextField
-                          {...field}
-                          id="livestream-user-agent"
-                          fullWidth
-                          label="CUSTOM USER-AGENT (OPTIONAL)"
-                          placeholder="Mozilla/5.0 ..."
-                          error={Boolean(fieldState.error)}
-                          helperText={fieldState.error?.message}
-                          disabled={isSubmitting}
-                        />
-                      )}
-                    />
-                  </Grid>
-                </>
+                <Grid size={{ xs: 12 }}>
+                  <Controller
+                    name="sourceIngestUrl"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <TextField
+                        {...field}
+                        id="livestream-ingest-url"
+                        required
+                        fullWidth
+                        label="SOURCE STREAM URL"
+                        placeholder="https://upstream.example/live.m3u8 or rtsp://..."
+                        error={Boolean(fieldState.error)}
+                        helperText={fieldState.error?.message}
+                        disabled={isSubmitting}
+                      />
+                    )}
+                  />
+                </Grid>
               )}
 
-              {/* Backup Video Sources (Staff-only Failover Pool) */}
+              {/* Advanced Source Options (Progressive Disclosure) */}
+              <Grid size={{ xs: 12 }}>
+                <Button
+                  size="small"
+                  onClick={() => setShowAdvanced((prev) => !prev)}
+                  endIcon={showAdvanced ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                  sx={{
+                    color: "#A1A1AA",
+                    fontSize: "0.78rem",
+                    fontWeight: 700,
+                    textTransform: "none",
+                    px: 0,
+                    "&:hover": { color: "#FF6700", backgroundColor: "transparent" },
+                  }}
+                >
+                  Advanced Source Options
+                </Button>
+                <Collapse in={showAdvanced}>
+                  <Grid container spacing={2} sx={{ mt: 0.5 }}>
+                    <Grid size={{ xs: 12 }}>
+                      <Controller
+                        name="streamPath"
+                        control={control}
+                        render={({ field, fieldState }) => (
+                          <TextField
+                            {...field}
+                            id="livestream-stream-path"
+                            fullWidth
+                            label="STREAM SLUG (OPTIONAL)"
+                            placeholder="Auto-generated from title if left blank"
+                            error={Boolean(fieldState.error)}
+                            helperText={fieldState.error?.message}
+                            disabled={isSubmitting || mode === "edit"}
+                          />
+                        )}
+                      />
+                    </Grid>
+                    {sourceType === "RELAY_HLS" && (
+                      <>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                          <Controller
+                            name="refererHeader"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                              <TextField
+                                {...field}
+                                id="livestream-referer"
+                                fullWidth
+                                label="REFERER HEADER (OPTIONAL)"
+                                placeholder="https://upstream-site.com/"
+                                error={Boolean(fieldState.error)}
+                                helperText={fieldState.error?.message}
+                                disabled={isSubmitting}
+                              />
+                            )}
+                          />
+                        </Grid>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                          <Controller
+                            name="userAgentHeader"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                              <TextField
+                                {...field}
+                                id="livestream-user-agent"
+                                fullWidth
+                                label="USER-AGENT HEADER (OPTIONAL)"
+                                placeholder="Mozilla/5.0 ..."
+                                error={Boolean(fieldState.error)}
+                                helperText={fieldState.error?.message}
+                                disabled={isSubmitting}
+                              />
+                            )}
+                          />
+                        </Grid>
+                      </>
+                    )}
+                  </Grid>
+                </Collapse>
+              </Grid>
+
+              {/* Backup Sources (Control Room Failover Pool) */}
               <Grid size={{ xs: 12 }}>
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.75 }}>
                   <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", color: "#E4E4E7" }}>
-                    Backup Video Sources ({fields.length})
+                    Backup Sources ({fields.length})
                   </Typography>
                   <Button
                     size="small"
                     startIcon={<AddIcon />}
-                    onClick={() => append({ label: `Backup Source ${fields.length + 1}`, url: "" })}
-                    sx={{ color: "#FF6700", fontWeight: 700 }}
+                    onClick={() => append({ label: `Backup ${fields.length + 1}`, url: "" })}
+                    sx={{ color: "#FF6700", fontWeight: 700, textTransform: "none" }}
                   >
-                    Add Backup Source
+                    Add Backup
                   </Button>
                 </Box>
-                <Typography variant="caption" sx={{ display: "block", color: "#71717A", mb: 1.5 }}>
-                  Staff-only failover feeds. Viewers stay on one unified broadcast stream and cannot view or pick upstream sources.
+                <Typography variant="caption" sx={{ display: "block", color: "#A1A1AA", mb: 1.5 }}>
+                  Fallback sources available for live switching inside the Control Room.
                 </Typography>
 
                 <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -551,7 +511,7 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
                             {...field}
                             id={`backup-label-${idx}`}
                             size="small"
-                            label="Source Label"
+                            label="Label"
                             sx={{ width: 190 }}
                             error={Boolean(fieldState.error)}
                             helperText={fieldState.error?.message}
@@ -567,7 +527,7 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
                             id={`backup-url-${idx}`}
                             size="small"
                             fullWidth
-                            label="Backup Video Source URL (.m3u8 / rtsp / rtmp)"
+                            label="Backup Stream URL (.m3u8 / rtsp)"
                             error={Boolean(fieldState.error)}
                             helperText={fieldState.error?.message}
                           />
@@ -625,35 +585,18 @@ const LivestreamForm = ({ mode, sessionId, initialData }: LivestreamFormProps) =
 
         {/* Right Summary & Actions */}
         <Grid size={{ xs: 12, lg: 3.5 }} sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-          <SectionCard title="Delivery Summary">
+          <SectionCard title="Broadcast Summary">
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Box>
-                <Typography variant="caption" sx={{ color: "#71717A", fontFamily: "var(--font-mono)" }}>
-                  SELECTED MODE
+                <Typography variant="caption" sx={{ color: "#A1A1AA", fontFamily: "var(--font-mono)" }}>
+                  DELIVERY MODE
                 </Typography>
-                <Typography sx={{ fontWeight: 700, color: "#FF6700", fontFamily: "var(--font-mono)" }}>
-                  {sourceType}
+                <Typography sx={{ fontWeight: 700, color: "#FF6700" }}>
+                  {sourceType === "RELAY_HLS" ? "Server Relay" : "Direct Stream"}
                 </Typography>
               </Box>
-              {sourceType === "RELAY_HLS" && (
-                <Box>
-                  <Typography variant="caption" sx={{ color: "#71717A", fontFamily: "var(--font-mono)" }}>
-                    OUTPUT HLS ENDPOINT
-                  </Typography>
-                  <Typography
-                    sx={{
-                      fontSize: "0.8rem",
-                      color: "#E4E4E7",
-                      fontFamily: "var(--font-mono)",
-                      wordBreak: "break-all",
-                    }}
-                  >
-                    {`/hls/${streamPath?.trim() || "<auto-slug>"}/index.m3u8`}
-                  </Typography>
-                </Box>
-              )}
               <Typography variant="caption" sx={{ color: "#A1A1AA", lineHeight: 1.5 }}>
-                New broadcasts start in SCHEDULED status. Use the Control Room to Go Live and monitor MediaMTX relay health.
+                New broadcasts start as Upcoming. Go live and switch backup sources anytime from the Control Room.
               </Typography>
             </Box>
           </SectionCard>

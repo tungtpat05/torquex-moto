@@ -891,7 +891,7 @@ export const Navbar: React.FC = () => {
                 sx={{ py: 1.1, px: 1.5, borderRadius: "4px" }}
               >
                 <ListItemText
-                  primary="● LIVE RACES"
+                  primary="● LIVE"
                   primaryTypographyProps={{
                     fontFamily: "var(--font-mono)",
                     fontSize: "0.9rem",

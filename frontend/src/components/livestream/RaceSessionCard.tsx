@@ -65,13 +65,15 @@ const RaceSessionCard = ({ session }: RaceSessionCardProps) => {
           <Box sx={{ position: "absolute", top: 12, left: 12, display: "flex", gap: 0.75 }}>
             <Chip
               size="small"
-              label={isLive ? "LIVE" : session.status}
+              label={
+                isLive ? "LIVE" : session.status === "SCHEDULED" ? "Upcoming" : "Ended"
+              }
               sx={{
                 backgroundColor: isLive ? "#FF6700" : "rgba(7, 7, 9, 0.85)",
                 color: isLive ? "#070709" : "#E4E4E7",
                 fontFamily: "var(--font-mono)",
-                fontWeight: 900,
-                fontSize: "0.68rem",
+                fontWeight: 800,
+                fontSize: "0.7rem",
                 height: 22,
               }}
             />
@@ -130,10 +132,10 @@ const RaceSessionCard = ({ session }: RaceSessionCardProps) => {
               alignItems: "center",
               justifyContent: "space-between",
               pt: 1.25,
-              borderTop: "1px solid rgba(255, 255, 255, 0.06)",
+              borderTop: "1px solid rgba(255, 255, 255, 0.08)",
               fontFamily: "var(--font-mono)",
-              fontSize: "0.72rem",
-              color: "#71717A",
+              fontSize: "0.75rem",
+              color: "#A1A1AA",
             }}
           >
             {isLive ? (
@@ -146,13 +148,14 @@ const RaceSessionCard = ({ session }: RaceSessionCardProps) => {
                 <ScheduleIcon sx={{ fontSize: 15 }} />
                 <span>
                   {session.scheduledAt
-                    ? new Date(session.scheduledAt).toLocaleString()
+                    ? new Date(session.scheduledAt).toLocaleString(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })
                     : "Upcoming broadcast"}
                 </span>
               </Box>
             )}
-
-            <span>TORQUEX LIVE</span>
           </Box>
         </Box>
       </CardActionArea>

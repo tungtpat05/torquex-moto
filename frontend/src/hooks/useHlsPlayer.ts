@@ -145,8 +145,8 @@ export const useHlsPlayer = ({ videoRef, streamUrl, enabled = true }: UseHlsPlay
         setIsBuffering(false);
         setError(
           isManifestError
-            ? "Unable to load stream manifest. Source may be offline or still warming up."
-            : `Stream playback interrupted (${data.details}).`
+            ? "Stream is offline or still starting up."
+            : "Playback interrupted. Please try again."
         );
         hls.destroy();
         hlsRef.current = null;
@@ -166,7 +166,7 @@ export const useHlsPlayer = ({ videoRef, streamUrl, enabled = true }: UseHlsPlay
       );
     } else {
       setIsBuffering(false);
-      setError("Your browser does not support HLS playback (Media Source Extensions unavailable).");
+      setError("Live playback is not supported in this browser.");
     }
 
     return () => {

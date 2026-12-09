@@ -33,32 +33,23 @@ const LiveDirectoryPage = () => {
           }}
         >
           <Box>
-            <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, mb: 0.75 }}>
-              <LiveTvIcon sx={{ color: "#FF6700", fontSize: 18 }} />
+            <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, mb: 0.5 }}>
+              <LiveTvIcon sx={{ color: "#FF6700", fontSize: 20 }} />
               <Typography
+                component="h1"
                 sx={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "0.74rem",
-                  fontWeight: 700,
-                  letterSpacing: "0.14em",
-                  color: "#FF6700",
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 950,
+                  fontSize: { xs: "1.75rem", md: "2.25rem" },
+                  letterSpacing: "-0.02em",
+                  color: "#F4F4F5",
                 }}
               >
-                TORQUEX RACE PADDOCK
+                Live Broadcasts
               </Typography>
             </Box>
-            <Typography
-              component="h1"
-              sx={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 950,
-                fontSize: { xs: "1.8rem", md: "2.4rem" },
-                letterSpacing: "-0.025em",
-                color: "#F4F4F5",
-                textTransform: "uppercase",
-              }}
-            >
-              Live Motorsport & Watch Party
+            <Typography variant="body2" sx={{ color: "#A1A1AA" }}>
+              Watch live racing events and join the real-time chat.
             </Typography>
           </Box>
 
@@ -70,13 +61,14 @@ const LiveDirectoryPage = () => {
             sx={{
               borderColor: "rgba(255, 255, 255, 0.16)",
               color: "#E4E4E7",
-              fontFamily: "var(--font-mono)",
-              fontSize: "0.74rem",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              textTransform: "none",
               borderRadius: "8px",
               "&:hover": { borderColor: "#FF6700", color: "#FF6700" },
             }}
           >
-            Refresh Feed
+            Refresh
           </Button>
         </Box>
 
@@ -116,12 +108,12 @@ const LiveDirectoryPage = () => {
               border: "1px solid rgba(255, 255, 255, 0.08)",
             }}
           >
-            <LiveTvIcon sx={{ fontSize: 48, color: "#71717A", mb: 1.5 }} />
+            <LiveTvIcon sx={{ fontSize: 48, color: "#A1A1AA", mb: 1.5 }} />
             <Typography sx={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.2rem", mb: 0.75 }}>
-              No Live Broadcasts Right Now
+              No Live Streams Right Now
             </Typography>
             <Typography variant="body2" sx={{ color: "#A1A1AA" }}>
-              Check back soon for upcoming MotoGP, WSBK, or drift paddock streams.
+              Check back soon for upcoming races and watch parties.
             </Typography>
           </Box>
         )}
@@ -130,15 +122,14 @@ const LiveDirectoryPage = () => {
           <Box sx={{ mb: 5 }}>
             <Typography
               sx={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.78rem",
-                fontWeight: 700,
-                letterSpacing: "0.12em",
+                fontFamily: "var(--font-display)",
+                fontSize: "0.95rem",
+                fontWeight: 800,
                 color: "#FF6700",
                 mb: 2,
               }}
             >
-              ● LIVE NOW ({liveSessions.length})
+              ● Live Now ({liveSessions.length})
             </Typography>
             <Grid container spacing={3}>
               {liveSessions.map((session) => (
@@ -154,15 +145,14 @@ const LiveDirectoryPage = () => {
           <Box>
             <Typography
               sx={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.78rem",
-                fontWeight: 700,
-                letterSpacing: "0.12em",
-                color: "#A1A1AA",
+                fontFamily: "var(--font-display)",
+                fontSize: "0.95rem",
+                fontWeight: 800,
+                color: "#E4E4E7",
                 mb: 2,
               }}
             >
-              UPCOMING SCHEDULE ({scheduledSessions.length})
+              Upcoming ({scheduledSessions.length})
             </Typography>
             <Grid container spacing={3}>
               {scheduledSessions.map((session) => (

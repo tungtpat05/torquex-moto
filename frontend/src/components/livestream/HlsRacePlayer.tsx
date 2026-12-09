@@ -146,10 +146,10 @@ const HlsRacePlayer = ({
           ) : (
             <Chip
               size="small"
-              label={status}
+              label={status === "SCHEDULED" ? "Upcoming" : "Ended"}
               sx={{
                 backgroundColor: "rgba(15, 15, 20, 0.85)",
-                color: "#A1A1AA",
+                color: "#E4E4E7",
                 border: "1px solid rgba(255, 255, 255, 0.16)",
                 fontFamily: "var(--font-mono)",
                 fontWeight: 700,
@@ -159,21 +159,23 @@ const HlsRacePlayer = ({
             />
           )}
 
-          <Box
-            className="tabular-nums"
-            sx={{
-              px: 1.25,
-              py: 0.35,
-              borderRadius: "6px",
-              backgroundColor: "rgba(7, 7, 9, 0.78)",
-              border: "1px solid rgba(255, 255, 255, 0.12)",
-              fontFamily: "var(--font-mono)",
-              fontSize: "0.72rem",
-              color: "#F4F4F5",
-            }}
-          >
-            {viewerCount.toLocaleString()} watching
-          </Box>
+          {isLive && (
+            <Box
+              className="tabular-nums"
+              sx={{
+                px: 1.25,
+                py: 0.35,
+                borderRadius: "6px",
+                backgroundColor: "rgba(7, 7, 9, 0.78)",
+                border: "1px solid rgba(255, 255, 255, 0.12)",
+                fontFamily: "var(--font-mono)",
+                fontSize: "0.72rem",
+                color: "#F4F4F5",
+              }}
+            >
+              {viewerCount.toLocaleString()} watching
+            </Box>
+          )}
         </Box>
       </Box>
 
@@ -197,30 +199,37 @@ const HlsRacePlayer = ({
             }}
           />
 
-          {/* Unmute CTA placed at bottom-left so it never overlaps buffering spinner */}
+          {/* Compact Unmute CTA at top-right so lower-third graphics stay clear */}
           {isMuted && !error && (
             <Button
-              variant="contained"
               size="small"
-              startIcon={<VolumeOffIcon />}
+              startIcon={<VolumeOffIcon sx={{ fontSize: "16px !important" }} />}
               onClick={unmute}
               sx={{
                 position: "absolute",
-                bottom: 58,
-                left: 14,
+                top: 12,
+                right: 12,
                 zIndex: 5,
-                backgroundColor: "rgba(255, 103, 0, 0.94)",
-                color: "#070709",
-                fontFamily: "var(--font-display)",
-                fontWeight: 800,
+                backgroundColor: "rgba(7, 7, 9, 0.82)",
+                backdropFilter: "blur(6px)",
+                color: "#F4F4F5",
+                border: "1px solid rgba(255, 103, 0, 0.55)",
+                fontFamily: "var(--font-mono)",
+                fontSize: "0.72rem",
+                fontWeight: 700,
+                textTransform: "none",
                 borderRadius: "999px",
-                px: 2,
-                py: 0.75,
-                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.65)",
-                "&:hover": { backgroundColor: "#FF7D24" },
+                px: 1.5,
+                py: 0.45,
+                boxShadow: "0 8px 24px rgba(0, 0, 0, 0.5)",
+                "&:hover": {
+                  backgroundColor: "#FF6700",
+                  color: "#070709",
+                  borderColor: "#FF6700",
+                },
               }}
             >
-              Unmute Race Audio
+              Unmute
             </Button>
           )}
 
@@ -260,7 +269,7 @@ const HlsRacePlayer = ({
               }}
             >
               <Typography sx={{ fontFamily: "var(--font-display)", fontWeight: 800, color: "#FCA5A5" }}>
-                Stream Signal Interrupted
+                Stream Unavailable
               </Typography>
               <Typography variant="body2" sx={{ color: "#A1A1AA", maxWidth: 440 }}>
                 {error}
@@ -276,7 +285,7 @@ const HlsRacePlayer = ({
                   borderRadius: "8px",
                 }}
               >
-                Retry Signal
+                Retry
               </Button>
             </Box>
           )}
@@ -315,28 +324,48 @@ const HlsRacePlayer = ({
                 size="small"
                 onClick={toggleMute}
                 aria-label={isMuted ? "Unmute" : "Mute"}
-                sx={{ color: "#F4F4F5", "&:hover": { color: "#FF6700" } }}
+                sx={{
+                  color: isMuted ? "#FF6700" : "#F4F4F5",
+                  "&:hover": { color: "#FF6700" },
+                }}
               >
                 {isMuted ? <VolumeOffIcon /> : <VolumeUpIcon />}
               </IconButton>
 
               {isLiveContent ? (
-                <Button
-                  size="small"
-                  onClick={jumpToLiveEdge}
-                  sx={{
-                    minWidth: "auto",
-                    px: 1,
-                    py: 0.25,
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "0.7rem",
-                    fontWeight: 700,
-                    color: behindLiveSeconds > 4 ? "#FACC15" : "#FF6700",
-                    "&:hover": { backgroundColor: "rgba(255, 103, 0, 0.12)" },
-                  }}
-                >
-                  {behindLiveSeconds > 4 ? `SYNC LIVE (-${behindLiveSeconds}s)` : "• LIVE EDGE"}
-                </Button>
+                behindLiveSeconds > 4 ? (
+                  <Tooltip title="Jump back to live">
+                    <Button
+                      size="small"
+                      onClick={jumpToLiveEdge}
+                      sx={{
+                        minWidth: "auto",
+                        px: 1,
+                        py: 0.25,
+                        fontFamily: "var(--font-mono)",
+                        fontSize: "0.7rem",
+                        fontWeight: 700,
+                        textTransform: "none",
+                        color: "#FACC15",
+                        "&:hover": { backgroundColor: "rgba(250, 204, 21, 0.12)" },
+                      }}
+                    >
+                      {`Go Live (-${behindLiveSeconds}s)`}
+                    </Button>
+                  </Tooltip>
+                ) : (
+                  <Typography
+                    sx={{
+                      px: 1,
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "0.7rem",
+                      fontWeight: 700,
+                      color: "#E4E4E7",
+                    }}
+                  >
+                    ● Live
+                  </Typography>
+                )
               ) : (
                 <Typography
                   sx={{
@@ -347,7 +376,7 @@ const HlsRacePlayer = ({
                     color: "#A1A1AA",
                   }}
                 >
-                  • REPLAY
+                  ● Replay
                 </Typography>
               )}
             </Box>
@@ -355,7 +384,7 @@ const HlsRacePlayer = ({
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
               {levels.length > 0 && (
                 <>
-                  <Tooltip title="Stream quality (ABR)">
+                  <Tooltip title="Quality">
                     <Button
                       size="small"
                       startIcon={<TuneIcon sx={{ fontSize: "15px !important" }} />}
@@ -391,7 +420,7 @@ const HlsRacePlayer = ({
                       }}
                       sx={{ fontSize: "0.82rem", fontFamily: "var(--font-mono)" }}
                     >
-                      Auto (ABR)
+                      Auto
                     </MenuItem>
                     {levels.map((lvl) => (
                       <MenuItem
@@ -459,9 +488,9 @@ const HlsRacePlayer = ({
           <Typography variant="body2" sx={{ color: "#A1A1AA", maxWidth: 460 }}>
             {status === "SCHEDULED"
               ? scheduledAt
-                ? `Scheduled start: ${new Date(scheduledAt).toLocaleString()}. Stay on this page to auto-connect when the race goes LIVE.`
-                : "Waiting for race control to start the feed. Stay tuned."
-              : `Thank you for watching "${title}" with the TorqueX Paddock community.`}
+                ? `Starts ${new Date(scheduledAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`
+                : "Broadcast will start soon."
+              : `"${title}" has ended.`}
           </Typography>
         </Box>
       )}
