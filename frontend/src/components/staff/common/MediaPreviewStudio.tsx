@@ -258,6 +258,8 @@ const MediaPreviewStudio = ({
             {specHint}
           </Typography>
           <input
+            id="media-preview-upload-input"
+            name="mediaFile"
             type="file"
             hidden
             accept="image/*"

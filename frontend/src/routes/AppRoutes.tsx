@@ -10,6 +10,8 @@ import MainLayout from "../layouts/MainLayout";
 import NotFoundPage from "../pages/NotFoundPage";
 import HomePage from "../pages/HomePage";
 import ProductDetailPage from "../pages/ProductDetailPage";
+import LiveDirectoryPage from "../pages/LiveDirectoryPage";
+import LiveWatchPage from "../pages/LiveWatchPage";
 import SignInPage from "../pages/auth/SignInPage";
 import AuthSuccessPage from "../pages/auth/AuthSuccessPage";
 import SignUpPage from "../pages/auth/SignUpPage";
@@ -25,6 +27,10 @@ const CategoriesPage = lazy(() => import("../pages/staff/CategoriesPage"));
 const CategoryFormPage = lazy(() => import("../pages/staff/CategoryFormPage"));
 const BrandsPage = lazy(() => import("../pages/staff/BrandsPage"));
 const BrandFormPage = lazy(() => import("../pages/staff/BrandFormPage"));
+const StaffLivestreamsPage = lazy(() => import("../pages/staff/StaffLivestreamsPage"));
+const StaffLivestreamFormPage = lazy(() => import("../pages/staff/StaffLivestreamFormPage"));
+const StaffLivestreamControlPage = lazy(() => import("../pages/staff/StaffLivestreamControlPage"));
+const StaffChatPage = lazy(() => import("../pages/staff/StaffChatPage"));
 
 const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
 const AdminDashboardPage = lazy(() => import("../pages/admin/AdminDashboardPage"));
@@ -113,11 +119,27 @@ const AppRoutes = () => {
             path="brands/edit/:id"
             element={withStaffSuspense(<BrandFormPage mode="edit" />)}
           />
+          <Route path="livestream" element={withStaffSuspense(<StaffLivestreamsPage />)} />
+          <Route
+            path="livestream/add"
+            element={withStaffSuspense(<StaffLivestreamFormPage mode="add" />)}
+          />
+          <Route
+            path="livestream/edit/:id"
+            element={withStaffSuspense(<StaffLivestreamFormPage mode="edit" />)}
+          />
+          <Route
+            path="livestream/:id/control"
+            element={withStaffSuspense(<StaffLivestreamControlPage />)}
+          />
+          <Route path="chat" element={withStaffSuspense(<StaffChatPage />)} />
         </Route>
 
         <Route path="/" element={<MainLayout />}>
           <Route index element={<HomePage />} />
           <Route path="/products/:id" element={<ProductDetailPage />} />
+          <Route path="/live" element={<LiveDirectoryPage />} />
+          <Route path="/live/:id" element={<LiveWatchPage />} />
           <Route
             path="/cart"
             element={

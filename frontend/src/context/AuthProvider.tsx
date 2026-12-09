@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, ReactNode } from "react";
 import { AuthContext, AuthContextType } from "./AuthContext";
 import { User } from "../types/user";
 import { getUser, logout as logoutAPI } from "../services/authService";
+import { stompManager } from "../lib/stompClient";
 
 interface AuthProviderProps {
     children: ReactNode;
@@ -15,6 +16,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     const loginSuccess = useCallback((userData: User) => {
         setUser(userData);
         setIsLogin(true);
+        void stompManager.reconnect();
     }, []);
 
     const refetchUser = useCallback(async () => {
@@ -41,6 +43,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         } finally {
             setUser(null);
             setIsLogin(false);
+            void stompManager.reconnect();
         }
     };
 

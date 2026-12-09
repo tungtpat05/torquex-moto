@@ -31,10 +31,36 @@ public class CloudinaryStorageService implements ImageStorageService {
             "image/svg+xml"
     );
 
+    private static final List<String> CHAT_ALLOWED_CONTENT_TYPES = List.of(
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+    );
+
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024L; // 5 MB
 
     @Override
     public ImageUploadResult upload(MultipartFile file) {
+        return uploadInternal(file, cloudinaryFolder, ALLOWED_CONTENT_TYPES,
+                "Invalid file format. Only JPEG, PNG, WEBP, GIF, and SVG images are allowed.");
+    }
+
+    @Override
+    public ImageUploadResult uploadChatImage(MultipartFile file) {
+        String baseFolder = (cloudinaryFolder != null && !cloudinaryFolder.isBlank())
+                ? cloudinaryFolder.trim()
+                : "torquex-moto";
+        return uploadInternal(file, baseFolder + "/chat", CHAT_ALLOWED_CONTENT_TYPES,
+                "Invalid chat image format. Only JPEG, PNG, WEBP, and GIF images are allowed.");
+    }
+
+    private ImageUploadResult uploadInternal(
+            MultipartFile file,
+            String targetFolder,
+            List<String> allowedTypes,
+            String invalidTypeMessage
+    ) {
         if (file == null || file.isEmpty()) {
             throw new StorageException("File is empty or null");
         }
@@ -44,13 +70,13 @@ public class CloudinaryStorageService implements ImageStorageService {
         }
 
         String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase())) {
-            throw new IllegalArgumentException("Invalid file format. Only JPEG, PNG, WEBP, GIF, and SVG images are allowed.");
+        if (contentType == null || !allowedTypes.contains(contentType.toLowerCase())) {
+            throw new IllegalArgumentException(invalidTypeMessage);
         }
 
         try {
-            Map<?, ?> options = (cloudinaryFolder != null && !cloudinaryFolder.isBlank())
-                    ? ObjectUtils.asMap("folder", cloudinaryFolder.trim())
+            Map<?, ?> options = (targetFolder != null && !targetFolder.isBlank())
+                    ? ObjectUtils.asMap("folder", targetFolder.trim())
                     : ObjectUtils.emptyMap();
             Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
             String url = (String) uploadResult.get("secure_url");

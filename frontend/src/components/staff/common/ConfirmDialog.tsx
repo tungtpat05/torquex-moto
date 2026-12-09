@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Button,
   Dialog,
@@ -31,6 +32,12 @@ const ConfirmDialog = ({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) => {
+  useEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, [open]);
+
   const confirmButtonSx =
     tone === "danger"
       ? {
