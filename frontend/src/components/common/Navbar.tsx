@@ -55,6 +55,7 @@ export const Navbar: React.FC = () => {
   const isAdmin = isAdminRole(user?.role);
   const isHomeActive = location.pathname === "/";
   const isModelsActive = location.pathname.startsWith("/products/") || modelsOpen;
+  const isLiveActive = location.pathname.startsWith("/live");
   const isCartActive = location.pathname === "/cart";
   const isProfileActive = location.pathname === "/profile";
   const cartCount = cart?.totalQuantity || 0;
@@ -356,6 +357,47 @@ export const Navbar: React.FC = () => {
                   transition: "transform 0.2s ease, color 0.2s ease",
                 }}
               />
+            </ButtonBase>
+
+            <ButtonBase
+              onClick={() => {
+                closeModelsMenu();
+                navigate("/live");
+              }}
+              aria-current={isLiveActive ? "page" : undefined}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 0.75,
+                py: 1,
+                px: 0.5,
+                borderRadius: "4px",
+                "&:hover .nav-text": { color: "#FF6700" },
+              }}
+            >
+              <Box
+                component="span"
+                className="animate-pulse-subtle"
+                sx={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  backgroundColor: "#FF6700",
+                }}
+              />
+              <Typography
+                className="nav-text"
+                sx={{
+                  fontFamily: "var(--font-mono)",
+                  fontSize: "0.78rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.14em",
+                  color: isLiveActive ? "#FF6700" : "#18181B",
+                  transition: "color 0.2s ease",
+                }}
+              >
+                LIVE
+              </Typography>
             </ButtonBase>
           </Box>
         </Box>
@@ -839,6 +881,27 @@ export const Navbar: React.FC = () => {
                 ))}
               </Box>
             </Collapse>
+
+            <ListItem disablePadding sx={{ mb: 1 }}>
+              <ListItemButton
+                onClick={() => {
+                  setMobileDrawerOpen(false);
+                  navigate("/live");
+                }}
+                sx={{ py: 1.1, px: 1.5, borderRadius: "4px" }}
+              >
+                <ListItemText
+                  primary="● LIVE RACES"
+                  primaryTypographyProps={{
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "0.9rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.12em",
+                    color: isLiveActive ? "#FF6700" : "#0A0A0C",
+                  }}
+                />
+              </ListItemButton>
+            </ListItem>
 
             {isAdmin && (
               <ListItem disablePadding sx={{ mb: 1 }}>
