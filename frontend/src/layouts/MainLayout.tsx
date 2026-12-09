@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "@/components/common/Navbar";
 import Footer from "@/components/common/Footer";
+import { SupportChatProvider } from "@/components/chat/ChatWidget";
 
 const MainLayout = () => {
   const location = useLocation();
@@ -14,13 +15,15 @@ const MainLayout = () => {
   }, [location.pathname, location.hash]);
 
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#070709", color: "#F4F4F5" }}>
-      <Navbar />
-      <Box component="main" sx={{ pt: isHomePage ? 0 : { xs: "82px", md: "96px" } }}>
-        <Outlet />
+    <SupportChatProvider>
+      <Box sx={{ minHeight: "100vh", backgroundColor: "#070709", color: "#F4F4F5" }}>
+        <Navbar />
+        <Box component="main" sx={{ pt: isHomePage ? 0 : { xs: "82px", md: "96px" } }}>
+          <Outlet />
+        </Box>
+        <Footer />
       </Box>
-      <Footer />
-    </Box>
+    </SupportChatProvider>
   );
 };
 

@@ -30,6 +30,7 @@ const BrandFormPage = lazy(() => import("../pages/staff/BrandFormPage"));
 const StaffLivestreamsPage = lazy(() => import("../pages/staff/StaffLivestreamsPage"));
 const StaffLivestreamFormPage = lazy(() => import("../pages/staff/StaffLivestreamFormPage"));
 const StaffLivestreamControlPage = lazy(() => import("../pages/staff/StaffLivestreamControlPage"));
+const StaffChatPage = lazy(() => import("../pages/staff/StaffChatPage"));
 
 const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
 const AdminDashboardPage = lazy(() => import("../pages/admin/AdminDashboardPage"));
@@ -131,6 +132,7 @@ const AppRoutes = () => {
             path="livestream/:id/control"
             element={withStaffSuspense(<StaffLivestreamControlPage />)}
           />
+          <Route path="chat" element={withStaffSuspense(<StaffChatPage />)} />
         </Route>
 
         <Route path="/" element={<MainLayout />}>

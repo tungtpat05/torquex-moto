@@ -10,8 +10,11 @@ import {
 } from "@mui/material";
 import ShareIcon from "@mui/icons-material/Share";
 import CheckIcon from "@mui/icons-material/Check";
+import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth, useCart } from "@/context";
+import { useSupportChat } from "@/context/SupportChatContext";
+import { normalizeRole } from "@/utils/role";
 import { Product, ProductVariant } from "@/types/product";
 
 interface ProductInfoProps {
@@ -45,6 +48,8 @@ const ProductInfo = ({ product, onVariantSelect }: ProductInfoProps) => {
   const location = useLocation();
   const { isLogin, user } = useAuth();
   const { addItemToCart } = useCart();
+  const supportChat = useSupportChat();
+  const isInternalUser = isLogin && ["STAFF", "ADMIN"].includes(normalizeRole(user?.role));
 
   const variants = useMemo(() => product.variants || [], [product.variants]);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() =>
@@ -526,6 +531,8 @@ const ProductInfo = ({ product, onVariantSelect }: ProductInfoProps) => {
           display: "flex",
           justifyContent: "flex-start",
           alignItems: "center",
+          flexWrap: "wrap",
+          gap: 1.5,
           borderTop: "1px solid rgba(255, 255, 255, 0.08)",
           pt: 2.5,
         }}
@@ -554,6 +561,42 @@ const ProductInfo = ({ product, onVariantSelect }: ProductInfoProps) => {
         >
           Share
         </Button>
+
+        {!isInternalUser && (
+          <Button
+            startIcon={<SupportAgentIcon sx={{ fontSize: "1rem" }} />}
+            onClick={() => {
+              if (!isLogin || !user) {
+                navigate("/login", { state: { from: location } });
+                return;
+              }
+              supportChat?.openSupportChat({
+                contextType: "PRODUCT",
+                contextId: product.id,
+              });
+            }}
+            sx={{
+              color: "#FF6700",
+              fontFamily: "var(--font-mono)",
+              fontSize: "0.72rem",
+              fontWeight: 800,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              border: "1px solid rgba(255, 103, 0, 0.42)",
+              backgroundColor: "rgba(255, 103, 0, 0.08)",
+              borderRadius: "8px",
+              px: 2.5,
+              py: 1,
+              "&:hover": {
+                borderColor: "#FF6700",
+                backgroundColor: "rgba(255, 103, 0, 0.16)",
+                color: "#FFFFFF",
+              },
+            }}
+          >
+            Ask Specialist
+          </Button>
+        )}
       </Box>
 
       {/* Toast Notification matching BloodlineFleet */}

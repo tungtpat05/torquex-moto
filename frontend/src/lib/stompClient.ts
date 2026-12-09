@@ -8,6 +8,8 @@ interface ManagedSubscription {
   stompSub?: StompSubscription;
 }
 
+const DEACTIVATE_GRACE_MS = 150;
+
 function resolveBrokerUrl(): string {
   const explicitUrl = import.meta.env.VITE_WS_URL;
   if (explicitUrl) return explicitUrl;
@@ -22,6 +24,7 @@ class SharedStompManager {
   private connected = false;
   private subCounter = 0;
   private deactivatePromise: Promise<void> | null = null;
+  private deactivateTimer: ReturnType<typeof setTimeout> | null = null;
 
   private ensureClient(): Client {
     if (this.client) return this.client;
@@ -60,7 +63,25 @@ class SharedStompManager {
     return client;
   }
 
+  private clearDeactivateTimer() {
+    if (this.deactivateTimer !== null) {
+      clearTimeout(this.deactivateTimer);
+      this.deactivateTimer = null;
+    }
+  }
+
+  private scheduleDeactivate() {
+    this.clearDeactivateTimer();
+    this.deactivateTimer = setTimeout(() => {
+      this.deactivateTimer = null;
+      if (this.subscriptions.size === 0) {
+        void this.safeDeactivate();
+      }
+    }, DEACTIVATE_GRACE_MS);
+  }
+
   private async safeDeactivate(): Promise<void> {
+    this.clearDeactivateTimer();
     if (!this.client) return;
     if (this.deactivatePromise) {
       await this.deactivatePromise;
@@ -73,19 +94,22 @@ class SharedStompManager {
     this.connected = false;
     this.notifyConnectionListeners(false);
 
-    this.deactivatePromise = this.client
-      .deactivate()
+    this.deactivatePromise = Promise.resolve(this.client.deactivate())
       .catch(() => {
         // Ignore websocket close race during route transition/logout
       })
       .finally(() => {
         this.deactivatePromise = null;
+        if (this.subscriptions.size > 0 && this.client && !this.client.active) {
+          this.client.activate();
+        }
       });
 
     await this.deactivatePromise;
   }
 
   subscribe(destination: string, callback: DestinationCallback): () => void {
+    this.clearDeactivateTimer();
     const client = this.ensureClient();
     const id = `sub-${++this.subCounter}`;
     const entry: ManagedSubscription = { destination, callback };
@@ -108,7 +132,7 @@ class SharedStompManager {
       }
       this.subscriptions.delete(id);
       if (this.subscriptions.size === 0) {
-        void this.safeDeactivate();
+        this.scheduleDeactivate();
       }
     };
   }
@@ -125,9 +149,10 @@ class SharedStompManager {
   }
 
   async reconnect(): Promise<void> {
+    this.clearDeactivateTimer();
     if (!this.client) return;
     await this.safeDeactivate();
-    if (this.subscriptions.size > 0) {
+    if (this.subscriptions.size > 0 && !this.client.active) {
       this.client.activate();
     }
   }
