@@ -15,6 +15,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth, useCart } from "@/context";
 import { useSupportChat } from "@/context/SupportChatContext";
 import { normalizeRole } from "@/utils/role";
+import { saveCheckoutSession } from "@/utils/checkoutSession";
 import { Product, ProductVariant } from "@/types/product";
 
 interface ProductInfoProps {
@@ -94,6 +95,10 @@ const ProductInfo = ({ product, onVariantSelect }: ProductInfoProps) => {
       navigate("/login", { state: { from: location } });
       return;
     }
+    if (isInternalUser) {
+      showToast("Only Customer accounts can add items or place orders.", "error");
+      return;
+    }
     if (!selectedVariant?.id || !isSelectedVariantBuyable || displayPrice === null) {
       showToast("This configuration is currently out of stock or unavailable.", "error");
       return;
@@ -117,22 +122,32 @@ const ProductInfo = ({ product, onVariantSelect }: ProductInfoProps) => {
       navigate("/login", { state: { from: location } });
       return;
     }
+    if (isInternalUser) {
+      showToast("Only Customer accounts can add items or place orders.", "error");
+      return;
+    }
     if (!selectedVariant?.id || !isSelectedVariantBuyable || displayPrice === null) {
       showToast("Cannot proceed: selected configuration is unavailable.", "error");
       return;
     }
 
-    setSubmittingCart(true);
-    try {
-      await addItemToCart(selectedVariant.id, 1);
-      navigate("/cart");
-    } catch (err: any) {
-      console.error("Failed to buy now:", err);
-      const errMsg = err?.response?.data?.message || "Failed to add item to cart. Please try again.";
-      showToast(errMsg, "error");
-    } finally {
-      setSubmittingCart(false);
-    }
+    const session = {
+      mode: "BUY_NOW" as const,
+      items: [
+        {
+          variantId: selectedVariant.id,
+          productId: product.id,
+          productName: product.productName,
+          sku: selectedVariant.sku,
+          colorName: selectedVariant.color?.colorName,
+          thumbnail: selectedVariant.variantImage || product.thumbnail,
+          unitPrice: displayPrice,
+          quantity: 1,
+        },
+      ],
+    };
+    saveCheckoutSession(session);
+    navigate("/checkout", { state: session });
   };
 
   const handleShare = async () => {

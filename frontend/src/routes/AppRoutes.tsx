@@ -16,6 +16,8 @@ import SignInPage from "../pages/auth/SignInPage";
 import AuthSuccessPage from "../pages/auth/AuthSuccessPage";
 import SignUpPage from "../pages/auth/SignUpPage";
 import CartPage from "../pages/CartPage";
+import CheckoutPage from "../pages/CheckoutPage";
+import MyOrdersPage from "../pages/MyOrdersPage";
 import ProfilePage from "../pages/auth/ProfilePage";
 import ProtectedRoute from "./ProtectedRoute";
 
@@ -30,6 +32,7 @@ const BrandFormPage = lazy(() => import("../pages/staff/BrandFormPage"));
 const StaffLivestreamsPage = lazy(() => import("../pages/staff/StaffLivestreamsPage"));
 const StaffLivestreamFormPage = lazy(() => import("../pages/staff/StaffLivestreamFormPage"));
 const StaffLivestreamControlPage = lazy(() => import("../pages/staff/StaffLivestreamControlPage"));
+const StaffOrdersPage = lazy(() => import("../pages/staff/StaffOrdersPage"));
 const StaffChatPage = lazy(() => import("../pages/staff/StaffChatPage"));
 
 const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
@@ -132,6 +135,7 @@ const AppRoutes = () => {
             path="livestream/:id/control"
             element={withStaffSuspense(<StaffLivestreamControlPage />)}
           />
+          <Route path="orders" element={withStaffSuspense(<StaffOrdersPage />)} />
           <Route path="chat" element={withStaffSuspense(<StaffChatPage />)} />
         </Route>
 
@@ -143,8 +147,24 @@ const AppRoutes = () => {
           <Route
             path="/cart"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
                 <CartPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+                <CheckoutPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+                <MyOrdersPage />
               </ProtectedRoute>
             }
           />

@@ -1,4 +1,4 @@
-import { Box, Typography, IconButton, Button } from "@mui/material";
+import { Box, Typography, IconButton, Button, Checkbox, Chip } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -8,6 +8,8 @@ import { CartItemResponse } from "@/types/cart";
 interface CartItemCardProps {
   item: CartItemResponse;
   pending?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (variantId: number) => void;
   onIncrease: (variantId: number) => void;
   onDecrease: (variantId: number) => void;
   onRemove: (variantId: number) => void;
@@ -16,12 +18,15 @@ interface CartItemCardProps {
 const CartItemCard = ({
   item,
   pending = false,
+  selected = true,
+  onToggleSelect,
   onIncrease,
   onDecrease,
   onRemove,
 }: CartItemCardProps) => {
-  const { productId, variantId, productName, thumbnail, variantImage, color, unitPrice, quantity, lineTotal } = item;
+  const { productId, variantId, productName, thumbnail, variantImage, color, unitPrice, quantity, lineTotal, stockQuantity, isActive } = item;
 
+  const isUnavailable = isActive === false || (stockQuantity !== undefined && stockQuantity <= 0);
   const displayImage = variantImage || thumbnail;
   const colorName = color?.colorName || "Standard";
 
@@ -48,7 +53,20 @@ const CartItemCard = ({
         },
       }}
     >
-      <Box sx={{ display: "flex", gap: 2.5, flex: 1, width: "100%", alignItems: "center", minWidth: 0 }}>
+      <Box sx={{ display: "flex", gap: { xs: 1.5, sm: 2.5 }, flex: 1, width: "100%", alignItems: "center", minWidth: 0 }}>
+        {onToggleSelect && (
+          <Checkbox
+            checked={selected && !isUnavailable}
+            disabled={isUnavailable || pending}
+            onChange={() => onToggleSelect(variantId)}
+            inputProps={{ "aria-label": `Select ${productName}` }}
+            sx={{
+              p: 0.5,
+              color: "rgba(255, 255, 255, 0.35)",
+              "&.Mui-checked": { color: "#FF6700" },
+            }}
+          />
+        )}
         <Box
           component={Link}
           to={`/products/${productId}`}
@@ -117,6 +135,14 @@ const CartItemCard = ({
           >
             {productName}
           </Typography>
+          {isUnavailable && (
+            <Chip
+              size="small"
+              label={isActive === false ? "UNAVAILABLE" : "OUT OF STOCK"}
+              color="error"
+              sx={{ mb: 0.75, fontFamily: "var(--font-mono)", fontWeight: 800, fontSize: "0.65rem" }}
+            />
+          )}
 
           <Box sx={{ display: "flex", gap: 3, mt: 0.5 }}>
             <Button
@@ -199,7 +225,7 @@ const CartItemCard = ({
             size="small"
             aria-label={`Increase quantity of ${productName}`}
             onClick={() => onIncrease(variantId)}
-            disabled={pending}
+            disabled={pending || isUnavailable || (stockQuantity !== undefined && quantity >= stockQuantity)}
             sx={{
               width: 36,
               height: 36,
