@@ -2,14 +2,16 @@ package com.company.torquexmoto.entity.order;
 
 import com.company.torquexmoto.entity.common.enums.OrderStatus;
 import com.company.torquexmoto.entity.common.enums.PaymentStatus;
-import com.company.torquexmoto.entity.promotion.Coupon;
 import com.company.torquexmoto.entity.user.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,6 +20,7 @@ import java.util.List;
 @Table(name = "`order`")
 @Getter
 @Setter
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class Order {
@@ -33,12 +36,8 @@ public class Order {
     private LocalDateTime orderDate;
 
     private BigDecimal totalAmount;
-    private BigDecimal discountAmount;
+    private Long amountVnd;
     private BigDecimal shippingFee;
-
-    @ManyToOne
-    @JoinColumn(name = "coupon_id")
-    private Coupon coupon;
 
     @Enumerated(EnumType.STRING)
     private OrderStatus orderStatus;
@@ -52,9 +51,18 @@ public class Order {
     private String shippingAddress;
     private String note;
 
+    private LocalDateTime expiresAt;
     private LocalDateTime confirmedAt;
     private LocalDateTime shippedAt;
     private LocalDateTime deliveredAt;
+    private LocalDateTime cancelledAt;
+    private String cancelReason;
+
+    @Builder.Default
+    private Boolean needsManualRefund = false;
+
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderItem> orderItems;
@@ -62,4 +70,7 @@ public class Order {
     // One Order -> One Shipment
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL)
     private Shipment shipment;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    private List<PaymentTransaction> paymentTransactions;
 }

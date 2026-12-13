@@ -32,6 +32,16 @@ server:
 app:
   oauth2:
     success-redirect-url: ${OAUTH2_SUCCESS_REDIRECT_URL}
+  payment:
+    usd-to-vnd-rate: ${PAYMENT_USD_TO_VND_RATE:1}
+    order-hold-hours: ${PAYMENT_ORDER_HOLD_HOURS:24}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
+
+payos:
+  client-id: ${PAYOS_CLIENT_ID:}
+  api-key: ${PAYOS_API_KEY:}
+  checksum-key: ${PAYOS_CHECKSUM_KEY:}
+  base-url: ${PAYOS_BASE_URL:https://api-merchant.payos.vn}
 
 jwt:
   secret: ${JWT_SECRET_KEY}

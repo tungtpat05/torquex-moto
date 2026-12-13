@@ -8,6 +8,7 @@ import com.company.torquexmoto.entity.cart.CartItem;
 import com.company.torquexmoto.entity.product.Product;
 import com.company.torquexmoto.entity.product.ProductVariant;
 import com.company.torquexmoto.entity.user.User;
+import com.company.torquexmoto.service.pricing.PricingUtil;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -66,19 +67,13 @@ public class CartMapper {
         response.setUnitPrice(unitPrice);
         response.setQuantity(item.getQuantity());
         response.setLineTotal(lineTotal);
+        response.setStockQuantity(variant.getStockQuantity());
+        response.setIsActive(Boolean.TRUE.equals(variant.getIsActive()) && Boolean.TRUE.equals(product.getIsActive()));
         return response;
     }
 
     private BigDecimal getUnitPrice(Product product, ProductVariant variant) {
-        BigDecimal basePrice = product.getDiscountPrice();
-        if (basePrice == null || basePrice.compareTo(BigDecimal.ZERO) <= 0) {
-            basePrice = product.getBasePrice();
-        }
-        BigDecimal additionalPrice = variant.getAdditionalPrice();
-        if (additionalPrice == null) {
-            additionalPrice = BigDecimal.ZERO;
-        }
-        return basePrice.add(additionalPrice);
+        return PricingUtil.computeUnitPrice(product, variant);
     }
 
     private ColorResponse toColorResponse(ProductVariant variant) {
