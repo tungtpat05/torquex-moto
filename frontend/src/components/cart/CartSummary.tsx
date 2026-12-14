@@ -1,13 +1,17 @@
 import { Box, Typography, Button, Divider } from "@mui/material";
 import KeyboardBackspaceIcon from "@mui/icons-material/KeyboardBackspace";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { Link } from "react-router-dom";
 
 interface CartSummaryProps {
   subtotal: number;
   total: number;
+  selectedCount: number;
+  onCheckout: () => void;
 }
 
-const CartSummary = ({ subtotal, total }: CartSummaryProps) => {
+const CartSummary = ({ subtotal, total, selectedCount, onCheckout }: CartSummaryProps) => {
+  const canCheckout = selectedCount > 0 && total > 0;
   return (
     <Box
       sx={{
@@ -74,17 +78,18 @@ const CartSummary = ({ subtotal, total }: CartSummaryProps) => {
               textTransform: "uppercase",
             }}
           >
-            Crate &amp; Logistics
+            Showroom Delivery
           </Typography>
           <Typography
             sx={{
-              color: "#D4D4D8",
+              color: "#10B981",
+              fontFamily: "var(--font-mono)",
               fontSize: "0.80rem",
-              fontStyle: "italic",
+              fontWeight: 800,
               textAlign: "right",
             }}
           >
-            Calculated at allocation
+            FREE ($0)
           </Typography>
         </Box>
 
@@ -121,68 +126,48 @@ const CartSummary = ({ subtotal, total }: CartSummaryProps) => {
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         <Button
           variant="contained"
-          disabled
+          disabled={!canCheckout}
+          onClick={onCheckout}
           fullWidth
+          endIcon={<ArrowForwardIcon />}
           sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 1,
+            backgroundColor: "#FF6700",
+            color: "#070709",
+            fontFamily: "var(--font-display)",
+            fontWeight: 900,
+            fontSize: "0.88rem",
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
             borderRadius: "8px",
-            py: 1.5,
+            py: 1.55,
             px: 2.25,
-            border: "1px solid rgba(255, 255, 255, 0.12)",
+            boxShadow: "0 0 24px rgba(255, 103, 0, 0.30)",
+            "&:hover": {
+              backgroundColor: "#FF7D24",
+              boxShadow: "0 0 32px rgba(255, 103, 0, 0.45)",
+            },
             "&.Mui-disabled": {
               backgroundColor: "#16161D",
-              color: "#A1A1AA",
+              color: "#71717A",
+              boxShadow: "none",
+              border: "1px solid rgba(255, 255, 255, 0.12)",
             },
           }}
         >
-          <Typography
-            component="span"
-            sx={{
-              fontFamily: "var(--font-display)",
-              fontWeight: 800,
-              fontSize: "0.86rem",
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              color: "#D4D4D8",
-            }}
-          >
-            Proceed to Checkout
-          </Typography>
-          <Box
-            component="span"
-            sx={{
-              px: 1,
-              py: 0.35,
-              borderRadius: "4px",
-              backgroundColor: "rgba(255, 103, 0, 0.14)",
-              border: "1px solid rgba(255, 103, 0, 0.45)",
-              color: "#FF6700",
-              fontFamily: "var(--font-mono)",
-              fontSize: "0.62rem",
-              fontWeight: 800,
-              letterSpacing: "0.1em",
-              lineHeight: 1,
-              whiteSpace: "nowrap",
-            }}
-          >
-            COMING SOON
-          </Box>
+          Proceed to Checkout ({selectedCount})
         </Button>
 
         <Typography
           sx={{
             fontFamily: "var(--font-body)",
-            fontSize: "0.78rem",
+            fontSize: "0.76rem",
             color: "#A1A1AA",
             lineHeight: 1.5,
             textAlign: "center",
             px: 1,
           }}
         >
-          Online deposit checkout is launching soon. Contact Mattighofen VIP Concierge for priority VIN allocation.
+          PayOS VietQR 100% settlement (Test rate: 1 USD = 1 VND). Home delivery by TorqueX Showroom Fleet.
         </Typography>
 
         <Button

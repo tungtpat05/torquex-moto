@@ -12,6 +12,7 @@ import {
   Grid,
   Paper,
   Skeleton,
+  Snackbar,
   Stack,
   Typography,
 } from "@mui/material";
@@ -20,6 +21,11 @@ import EmailIcon from "@mui/icons-material/Email";
 import ShieldIcon from "@mui/icons-material/Shield";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import AddIcon from "@mui/icons-material/Add";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import LogoutIcon from "@mui/icons-material/Logout";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -28,8 +34,17 @@ import NavigateNextIcon from "@mui/icons-material/NavigateNext";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context";
 import { getUser } from "../../services/authService";
+import {
+  createAddress,
+  deleteAddress,
+  getMyAddresses,
+  setDefaultAddress,
+  updateAddress,
+} from "../../services/addressService";
 import { User } from "../../types/user";
+import { UserAddress, UserAddressRequest } from "../../types/address";
 import { isAdminRole, isStaffRole, normalizeRole } from "../../utils/role";
+import AddressFormDialog from "../../components/checkout/AddressFormDialog";
 
 const paddockCardSx = {
   borderRadius: "16px",
@@ -48,6 +63,11 @@ const ProfilePage = () => {
   const [profileUser, setProfileUser] = useState<User | null>(contextUser);
   const [loading, setLoading] = useState<boolean>(!contextUser);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [addresses, setAddresses] = useState<UserAddress[]>([]);
+  const [addressDialogOpen, setAddressDialogOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<UserAddress | null>(null);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressToast, setAddressToast] = useState<{ message: string; severity: "success" | "error" } | null>(null);
 
   const fetchFreshUserData = useCallback(async () => {
     try {
@@ -76,6 +96,69 @@ const ProfilePage = () => {
   const isStaff = isStaffRole(displayUser?.role);
   const isAdmin = isAdminRole(displayUser?.role);
   const isPrivilegedRole = isStaff || isAdmin;
+
+  const loadAddresses = useCallback(async () => {
+    if (isPrivilegedRole) return;
+    try {
+      const list = await getMyAddresses();
+      setAddresses(list);
+    } catch {
+      // Non-fatal in profile overview
+    }
+  }, [isPrivilegedRole]);
+
+  useEffect(() => {
+    void loadAddresses();
+  }, [loadAddresses]);
+
+  const handleSaveAddress = async (payload: UserAddressRequest) => {
+    setSavingAddress(true);
+    try {
+      if (editingAddress) {
+        await updateAddress(editingAddress.id, payload);
+        setAddressToast({ message: "Delivery address updated.", severity: "success" });
+      } else {
+        await createAddress(payload);
+        setAddressToast({ message: "Delivery address added.", severity: "success" });
+      }
+      setAddressDialogOpen(false);
+      setEditingAddress(null);
+      await loadAddresses();
+    } catch (err: any) {
+      setAddressToast({
+        message: err?.response?.data?.message || "Failed to save delivery address.",
+        severity: "error",
+      });
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
+  const handleSetDefaultAddress = async (addressId: number) => {
+    try {
+      await setDefaultAddress(addressId);
+      setAddressToast({ message: "Default delivery address updated.", severity: "success" });
+      await loadAddresses();
+    } catch (err: any) {
+      setAddressToast({
+        message: err?.response?.data?.message || "Failed to update default address.",
+        severity: "error",
+      });
+    }
+  };
+
+  const handleDeleteAddress = async (addressId: number) => {
+    try {
+      await deleteAddress(addressId);
+      setAddressToast({ message: "Delivery address removed.", severity: "success" });
+      await loadAddresses();
+    } catch (err: any) {
+      setAddressToast({
+        message: err?.response?.data?.message || "Failed to delete address.",
+        severity: "error",
+      });
+    }
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -622,6 +705,116 @@ const ProfilePage = () => {
             </Card>
           </Grid>
 
+          {/* Customer Delivery Address Book */}
+          {!isPrivilegedRole && (
+            <Grid size={{ xs: 12 }}>
+              <Paper elevation={0} sx={{ ...paddockCardSx, p: { xs: 3, md: 3.5 } }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2, flexWrap: "wrap", gap: 1 }}>
+                  <Typography
+                    component="h2"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1,
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "0.78rem",
+                      fontWeight: 800,
+                      letterSpacing: "0.14em",
+                      textTransform: "uppercase",
+                      color: "#FF6700",
+                    }}
+                  >
+                    <LocationOnOutlinedIcon fontSize="small" /> Delivery Address Book
+                  </Typography>
+                  <Button
+                    size="small"
+                    startIcon={<AddIcon />}
+                    onClick={() => {
+                      setEditingAddress(null);
+                      setAddressDialogOpen(true);
+                    }}
+                    sx={{ color: "#FF6700", fontFamily: "var(--font-mono)", fontWeight: 800 }}
+                  >
+                    Add Address
+                  </Button>
+                </Box>
+
+                {addresses.length === 0 ? (
+                  <Typography sx={{ color: "#A1A1AA", fontSize: "0.88rem" }}>
+                    No saved home delivery addresses yet. Add one here or directly during checkout.
+                  </Typography>
+                ) : (
+                  <Stack spacing={1.5}>
+                    {addresses.map((addr) => (
+                      <Box
+                        key={addr.id}
+                        sx={{
+                          p: 2,
+                          borderRadius: "10px",
+                          backgroundColor: "#16161D",
+                          border: addr.isDefault
+                            ? "1px solid rgba(255, 103, 0, 0.5)"
+                            : "1px solid rgba(255, 255, 255, 0.08)",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: 1.5,
+                        }}
+                      >
+                        <Box>
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                            <Typography sx={{ fontWeight: 800 }}>{addr.receiverName}</Typography>
+                            <Typography sx={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "#D4D4D8" }}>
+                              {addr.receiverPhone}
+                            </Typography>
+                            {addr.isDefault && (
+                              <Chip size="small" label="DEFAULT" sx={{ bgcolor: "rgba(255,103,0,0.16)", color: "#FF6700", fontFamily: "var(--font-mono)", fontSize: "0.65rem" }} />
+                            )}
+                          </Box>
+                          <Typography sx={{ color: "#A1A1AA", fontSize: "0.84rem", mt: 0.4 }}>
+                            {addr.fullAddress}
+                          </Typography>
+                        </Box>
+                        <Box sx={{ display: "flex", gap: 1 }}>
+                          {!addr.isDefault && (
+                            <Button
+                              size="small"
+                              onClick={() => void handleSetDefaultAddress(addr.id)}
+                              sx={{ color: "#D4D4D8", fontFamily: "var(--font-mono)", fontSize: "0.7rem" }}
+                            >
+                              Set Default
+                            </Button>
+                          )}
+                          <Button
+                            size="small"
+                            startIcon={<EditOutlinedIcon />}
+                            onClick={() => {
+                              setEditingAddress(addr);
+                              setAddressDialogOpen(true);
+                            }}
+                            sx={{ color: "#FF6700", fontFamily: "var(--font-mono)", fontSize: "0.7rem" }}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            size="small"
+                            color="error"
+                            startIcon={<DeleteOutlineIcon />}
+                            onClick={() => void handleDeleteAddress(addr.id)}
+                            sx={{ fontFamily: "var(--font-mono)", fontSize: "0.7rem" }}
+                          >
+                            Delete
+                          </Button>
+                        </Box>
+                      </Box>
+                    ))}
+                  </Stack>
+                )}
+              </Paper>
+            </Grid>
+          )}
+
           {/* Quick Actions Bar */}
           <Grid size={{ xs: 12 }}>
             <Paper elevation={0} sx={{ ...paddockCardSx, p: { xs: 3, md: 3.5 } }}>
@@ -640,31 +833,55 @@ const ProfilePage = () => {
                 Quick Navigation
               </Typography>
               <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
-                <Button
-                  variant="outlined"
-                  startIcon={<ShoppingBagIcon />}
-                  onClick={() => navigate("/cart")}
-                  sx={{
-                    borderColor: "rgba(255, 255, 255, 0.16)",
-                    backgroundColor: "rgba(255, 255, 255, 0.02)",
-                    color: "#F4F4F5",
-                    borderRadius: "8px",
-                    px: 2.75,
-                    py: 1.1,
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "0.76rem",
-                    fontWeight: 700,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    "&:hover": {
-                      borderColor: "#FF6700",
-                      backgroundColor: "rgba(255, 103, 0, 0.08)",
-                      color: "#FF6700",
-                    },
-                  }}
-                >
-                  Allocation Cart
-                </Button>
+                {!isPrivilegedRole && (
+                  <>
+                    <Button
+                      variant="outlined"
+                      startIcon={<ShoppingBagIcon />}
+                      onClick={() => navigate("/cart")}
+                      sx={{
+                        borderColor: "rgba(255, 255, 255, 0.16)",
+                        backgroundColor: "rgba(255, 255, 255, 0.02)",
+                        color: "#F4F4F5",
+                        borderRadius: "8px",
+                        px: 2.75,
+                        py: 1.1,
+                        fontFamily: "var(--font-mono)",
+                        fontSize: "0.76rem",
+                        fontWeight: 700,
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                        "&:hover": {
+                          borderColor: "#FF6700",
+                          backgroundColor: "rgba(255, 103, 0, 0.08)",
+                          color: "#FF6700",
+                        },
+                      }}
+                    >
+                      Allocation Cart
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      startIcon={<ReceiptLongIcon />}
+                      onClick={() => navigate("/orders")}
+                      sx={{
+                        borderColor: "rgba(255, 103, 0, 0.40)",
+                        backgroundColor: "rgba(255, 103, 0, 0.08)",
+                        color: "#FF6700",
+                        borderRadius: "8px",
+                        px: 2.75,
+                        py: 1.1,
+                        fontFamily: "var(--font-mono)",
+                        fontSize: "0.76rem",
+                        fontWeight: 700,
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      My Orders
+                    </Button>
+                  </>
+                )}
                 <Button
                   variant="outlined"
                   startIcon={<ArrowBackIcon />}
@@ -695,6 +912,28 @@ const ProfilePage = () => {
           </Grid>
         </Grid>
       </Box>
+
+      <AddressFormDialog
+        open={addressDialogOpen}
+        initialValue={editingAddress}
+        submitting={savingAddress}
+        onClose={() => {
+          setAddressDialogOpen(false);
+          setEditingAddress(null);
+        }}
+        onSubmitAddress={handleSaveAddress}
+      />
+
+      <Snackbar
+        open={Boolean(addressToast)}
+        autoHideDuration={3500}
+        onClose={() => setAddressToast(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert onClose={() => setAddressToast(null)} severity={addressToast?.severity || "info"} variant="filled">
+          {addressToast?.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

@@ -1,29 +1,104 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
   Breadcrumbs,
   Button,
+  Checkbox,
   CircularProgress,
+  FormControlLabel,
   Grid,
   Snackbar,
   Typography,
 } from "@mui/material";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "@/context";
 import CartItemCard from "@/components/cart/CartItemCard";
 import CartSummary from "@/components/cart/CartSummary";
 import EmptyCart from "@/components/cart/EmptyCart";
+import { saveCheckoutSession } from "@/utils/checkoutSession";
+import { CheckoutSessionState } from "@/types/order";
 
 const CartPage = () => {
+  const navigate = useNavigate();
   const { cart, loading, error, fetchCart, increaseCartItem, decreaseCartItem, removeCartItem } = useCart();
   const [pendingVariantId, setPendingVariantId] = useState<number | null>(null);
+  const [unselectedIds, setUnselectedIds] = useState<number[]>([]);
   const [toast, setToast] = useState<{ message: string; severity: "success" | "error" } | null>(null);
 
-  const cartItems = cart?.items || [];
+  const cartItems = useMemo(() => cart?.items || [], [cart?.items]);
   const totalQuantity = cart?.totalQuantity ?? 0;
-  const subtotal = cart?.totalPrice ?? 0;
+
+  useEffect(() => {
+    const validIds = new Set(cartItems.map((i) => i.variantId));
+    setUnselectedIds((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [cartItems]);
+
+  const buyableItems = useMemo(
+    () =>
+      cartItems.filter(
+        (item) => item.isActive !== false && (item.stockQuantity === undefined || item.stockQuantity > 0)
+      ),
+    [cartItems]
+  );
+
+  const selectedItems = useMemo(
+    () => buyableItems.filter((item) => !unselectedIds.includes(item.variantId)),
+    [buyableItems, unselectedIds]
+  );
+
+  const selectedSubtotal = useMemo(
+    () => selectedItems.reduce((sum, item) => sum + Number(item.lineTotal || 0), 0),
+    [selectedItems]
+  );
+
+  const selectedUnitCount = useMemo(
+    () => selectedItems.reduce((sum, item) => sum + item.quantity, 0),
+    [selectedItems]
+  );
+
+  const allBuyableSelected =
+    buyableItems.length > 0 && selectedItems.length === buyableItems.length;
+
+  const handleToggleSelectAll = () => {
+    if (allBuyableSelected) {
+      setUnselectedIds(buyableItems.map((item) => item.variantId));
+    } else {
+      setUnselectedIds([]);
+    }
+  };
+
+  const handleToggleItem = (variantId: number) => {
+    setUnselectedIds((prev) =>
+      prev.includes(variantId) ? prev.filter((id) => id !== variantId) : [...prev, variantId]
+    );
+  };
+
+  const handleProceedToCheckout = () => {
+    if (selectedItems.length === 0) {
+      setToast({ message: "Select at least one machine to proceed to checkout.", severity: "error" });
+      return;
+    }
+    const session: CheckoutSessionState = {
+      mode: "CART",
+      items: selectedItems.map((item) => ({
+        variantId: item.variantId,
+        productId: item.productId,
+        productName: item.productName,
+        sku: item.sku,
+        colorName: item.color?.colorName,
+        thumbnail: item.variantImage || item.thumbnail,
+        unitPrice: Number(item.unitPrice),
+        quantity: item.quantity,
+      })),
+    };
+    saveCheckoutSession(session);
+    navigate("/checkout", { state: session });
+  };
 
   const extractErrorMessage = (err: unknown, fallback: string) => {
     const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
@@ -303,12 +378,55 @@ const CartPage = () => {
         ) : (
           <Grid container spacing={{ xs: 3, lg: 5 }}>
             <Grid size={{ xs: 12, lg: 8 }}>
+              <Box
+                sx={{
+                  mb: 2,
+                  px: 2.5,
+                  py: 1.25,
+                  borderRadius: "12px",
+                  backgroundColor: "rgba(15, 15, 20, 0.90)",
+                  border: "1px solid rgba(255, 255, 255, 0.10)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={allBuyableSelected}
+                      indeterminate={selectedItems.length > 0 && !allBuyableSelected}
+                      onChange={handleToggleSelectAll}
+                      sx={{
+                        color: "rgba(255, 255, 255, 0.35)",
+                        "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#FF6700" },
+                      }}
+                    />
+                  }
+                  label={
+                    <Typography
+                      sx={{
+                        fontFamily: "var(--font-mono)",
+                        fontSize: "0.74rem",
+                        fontWeight: 700,
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                        color: "#F4F4F5",
+                      }}
+                    >
+                      Select All ({selectedItems.length}/{buyableItems.length})
+                    </Typography>
+                  }
+                />
+              </Box>
               <Box>
                 {cartItems.map((item) => (
                   <CartItemCard
                     key={item.id || item.variantId}
                     item={item}
                     pending={pendingVariantId === item.variantId}
+                    selected={!unselectedIds.includes(item.variantId)}
+                    onToggleSelect={handleToggleItem}
                     onIncrease={(id) => void handleIncrease(id)}
                     onDecrease={(id) => void handleDecrease(id)}
                     onRemove={(id) => void handleRemove(id)}
@@ -318,7 +436,12 @@ const CartPage = () => {
             </Grid>
 
             <Grid size={{ xs: 12, lg: 4 }}>
-              <CartSummary subtotal={subtotal} total={subtotal} />
+              <CartSummary
+                subtotal={selectedSubtotal}
+                total={selectedSubtotal}
+                selectedCount={selectedUnitCount}
+                onCheckout={handleProceedToCheckout}
+              />
             </Grid>
           </Grid>
         )}

@@ -24,5 +24,7 @@ public class CartItemResponse {
     private BigDecimal unitPrice;
     private Integer quantity;
     private BigDecimal lineTotal;
+    private Integer stockQuantity;
+    private Boolean isActive;
 }
 

@@ -4,6 +4,7 @@ import CategoryIcon from "@mui/icons-material/Category";
 import LabelIcon from "@mui/icons-material/Label";
 import LiveTvIcon from "@mui/icons-material/LiveTv";
 import SupportAgentIcon from "@mui/icons-material/SupportAgent";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import GroupIcon from "@mui/icons-material/Group";
 import { PortalNavItem, PortalSidebarConfig } from "./PortalSidebar";
@@ -19,6 +20,7 @@ export const staffMenuItems: PortalNavItem[] = [
   { text: "Brands", path: "/staff/brands", icon: <LabelIcon /> },
   { text: "Categories", path: "/staff/categories", icon: <CategoryIcon /> },
   { text: "Livestreams", path: "/staff/livestream", icon: <LiveTvIcon /> },
+  { text: "Orders", path: "/staff/orders", icon: <ReceiptLongIcon /> },
   { text: "Support Chat", path: "/staff/chat", icon: <SupportAgentIcon /> },
 ];
 

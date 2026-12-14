@@ -12,6 +12,8 @@ export interface CartItemResponse {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  stockQuantity?: number;
+  isActive?: boolean;
 }
 
 export interface CartSummaryResponse {

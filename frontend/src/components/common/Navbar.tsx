@@ -15,6 +15,9 @@ import {
   ListItemButton,
   ListItemText,
   Collapse,
+  Portal,
+  Snackbar,
+  Alert,
 } from "@mui/material";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
@@ -40,6 +43,7 @@ export const Navbar: React.FC = () => {
   const [mobileModelsOpen, setMobileModelsOpen] = useState(true);
   const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [roleToastOpen, setRoleToastOpen] = useState(false);
 
   const headerWrapperRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
@@ -419,7 +423,13 @@ export const Navbar: React.FC = () => {
 
           <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1, sm: 1.5, md: 2 } }}>
             <IconButton
-              onClick={() => navigate("/cart")}
+              onClick={() => {
+                if (isLogin && (isStaff || isAdmin)) {
+                  setRoleToastOpen(true);
+                  return;
+                }
+                navigate("/cart");
+              }}
               aria-label={`View Allocation Cart (${cartCount} ${cartCount === 1 ? "item" : "items"})`}
               aria-current={isCartActive ? "page" : undefined}
               sx={{
@@ -527,6 +537,11 @@ export const Navbar: React.FC = () => {
                   {isStaff && (
                     <MenuItem onClick={() => handleUserSettingClick("/staff/dashboard")}>
                       Staff Portal
+                    </MenuItem>
+                  )}
+                  {!isStaff && !isAdmin && (
+                    <MenuItem onClick={() => handleUserSettingClick("/orders")}>
+                      My Orders
                     </MenuItem>
                   )}
                   <MenuItem onClick={() => handleUserSettingClick("/profile")}>
@@ -994,6 +1009,30 @@ export const Navbar: React.FC = () => {
           )}
         </Box>
       </Drawer>
+
+      <Portal>
+        <Snackbar
+          open={roleToastOpen}
+          autoHideDuration={3500}
+          onClose={() => setRoleToastOpen(false)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        >
+          <Alert
+            onClose={() => setRoleToastOpen(false)}
+            severity="error"
+            variant="filled"
+            sx={{
+              fontFamily: "var(--font-mono)",
+              fontWeight: 700,
+              fontSize: "0.75rem",
+              backgroundColor: "#991B1B",
+              color: "#F4F4F5",
+            }}
+          >
+            Only Customer accounts can add items or place orders.
+          </Alert>
+        </Snackbar>
+      </Portal>
     </Box>
   );
 };

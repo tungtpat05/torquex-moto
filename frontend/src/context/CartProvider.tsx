@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, ReactNode } from "react";
 import { CartContext, CartContextType } from "./CartContext";
 import { CartSummaryResponse } from "../types/cart";
 import { useAuth } from "./AuthContext";
+import { normalizeRole } from "../utils/role";
 import {
   getCart,
   addToCart as addToCartAPI,
@@ -15,13 +16,14 @@ interface CartProviderProps {
 }
 
 export const CartProvider = ({ children }: CartProviderProps) => {
-  const { isLogin, loading: authLoading } = useAuth();
+  const { isLogin, user, loading: authLoading } = useAuth();
+  const isCustomer = isLogin && normalizeRole(user?.role) === "CUSTOMER";
   const [cart, setCart] = useState<CartSummaryResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchCart = useCallback(async () => {
-    if (!isLogin) {
+    if (!isCustomer) {
       setCart(null);
       return;
     }
@@ -36,17 +38,17 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     } finally {
       setLoading(false);
     }
-  }, [isLogin]);
+  }, [isCustomer]);
 
   useEffect(() => {
     if (!authLoading) {
-      if (isLogin) {
+      if (isCustomer) {
         fetchCart();
       } else {
         setCart(null);
       }
     }
-  }, [isLogin, authLoading, fetchCart]);
+  }, [isCustomer, authLoading, fetchCart]);
 
   const addItemToCart = async (variantId: number, quantity: number = 1): Promise<CartSummaryResponse> => {
     try {
