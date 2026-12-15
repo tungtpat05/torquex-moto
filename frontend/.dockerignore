@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-ssr/
+src/test/
+**/__tests__/
+**/*.test.*
+vitest.config.ts
+.env
+.env.*
+*.local

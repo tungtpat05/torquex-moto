@@ -4,19 +4,18 @@ import com.company.torquexmoto.dto.auth.request.AuthenticationRequest;
 import com.company.torquexmoto.dto.auth.request.RegisterRequest;
 import com.company.torquexmoto.dto.auth.response.AuthenticationResponse;
 import com.company.torquexmoto.dto.user.response.UserResponse;
+import com.company.torquexmoto.security.AuthCookieSupport;
 import com.company.torquexmoto.service.auth.AuthenticationService;
 import com.company.torquexmoto.service.user.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
-import java.time.Duration;
 import java.util.Map;
 
 @RestController
@@ -27,27 +26,8 @@ public class AuthenticationController {
     private final AuthenticationService authenticationService;
     private final UserService userService;
 
-    private void attachAuthCookie(HttpServletResponse response, String token) {
-        ResponseCookie cookie = ResponseCookie.from("authToken", token)
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(Duration.ofDays(1))
-                .sameSite("Lax")
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-    }
-
-    private void clearAuthCookie(HttpServletResponse response) {
-        ResponseCookie cookie = ResponseCookie.from("authToken", "")
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(0)
-                .sameSite("Lax")
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-    }
+    @Value("${app.security.cookie-secure:false}")
+    private boolean cookieSecure;
 
     @PostMapping("/register")
     public ResponseEntity<AuthenticationResponse> register(
@@ -55,7 +35,7 @@ public class AuthenticationController {
             HttpServletResponse response) {
         AuthenticationResponse authResponse = authenticationService.register(registerRequest);
         if (authResponse != null && authResponse.getToken() != null) {
-            attachAuthCookie(response, authResponse.getToken());
+            AuthCookieSupport.writeAuthCookie(response, authResponse.getToken(), cookieSecure);
         }
         return ResponseEntity.ok(authResponse);
     }
@@ -66,14 +46,14 @@ public class AuthenticationController {
             HttpServletResponse response) {
         AuthenticationResponse authResponse = authenticationService.authenticate(authenticationRequest);
         if (authResponse != null && authResponse.getToken() != null) {
-            attachAuthCookie(response, authResponse.getToken());
+            AuthCookieSupport.writeAuthCookie(response, authResponse.getToken(), cookieSecure);
         }
         return ResponseEntity.ok(authResponse);
     }
 
     @PostMapping("/logout")
     public ResponseEntity<Map<String, String>> logout(HttpServletResponse response) {
-        clearAuthCookie(response);
+        AuthCookieSupport.clearAuthCookie(response, cookieSecure);
         return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
     }
 
