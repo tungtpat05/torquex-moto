@@ -2,11 +2,9 @@ package com.company.torquexmoto.config;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeansException;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.Ordered;
-import org.springframework.core.PriorityOrdered;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
@@ -15,6 +13,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,33 +25,28 @@ import java.util.regex.Pattern;
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "app.datasource.auto-create-db", havingValue = "true")
-public class SqlServerDatabaseInitializer implements BeanPostProcessor, PriorityOrdered {
+public class SqlServerDatabaseInitializer implements BeanPostProcessor {
 
     private static final Pattern DB_NAME_PARAM = Pattern.compile("(?i)(;\\s*(?:databaseName|database)=)([^;]+)");
     private static final Pattern SAFE_DB_IDENTIFIER = Pattern.compile("^[A-Za-z0-9_]+$");
-    private static final int MAX_ATTEMPTS = 20;
+    private static final int MAX_ATTEMPTS = 24;
     private static final long RETRY_DELAY_MS = 2000L;
+    private static final String LOGIN_TIMEOUT_SECONDS = "5";
 
-    @Value("${spring.datasource.url:}")
-    private String datasourceUrl;
-
-    @Value("${spring.datasource.username:}")
-    private String username;
-
-    @Value("${spring.datasource.password:}")
-    private String password;
-
+    private final Environment environment;
     private final AtomicBoolean initialized = new AtomicBoolean(false);
 
-    @Override
-    public int getOrder() {
-        return Ordered.HIGHEST_PRECEDENCE;
+    public SqlServerDatabaseInitializer(Environment environment) {
+        this.environment = environment;
     }
 
     @Override
     public Object postProcessAfterInitialization(Object bean, String beanName) throws BeansException {
         if (bean instanceof DataSource && initialized.compareAndSet(false, true)) {
-            ensureDatabaseExists(datasourceUrl, username, password);
+            String url = environment.getProperty("spring.datasource.url", "");
+            String username = environment.getProperty("spring.datasource.username", "");
+            String password = environment.getProperty("spring.datasource.password", "");
+            ensureDatabaseExists(url, username, password);
         }
         return bean;
     }
@@ -76,16 +70,21 @@ public class SqlServerDatabaseInitializer implements BeanPostProcessor, Priority
         return Optional.of(new MasterTarget(databaseName, masterUrl));
     }
 
-    static void ensureDatabaseExists(String jdbcUrl, String username, String password) {
+    protected void ensureDatabaseExists(String jdbcUrl, String username, String password) {
         Optional<MasterTarget> targetOpt = resolveMasterTarget(jdbcUrl);
         if (targetOpt.isEmpty()) {
             return;
         }
         MasterTarget target = targetOpt.get();
+        Properties props = new Properties();
+        props.setProperty("user", username);
+        props.setProperty("password", password);
+        props.setProperty("loginTimeout", LOGIN_TIMEOUT_SECONDS);
+
         SQLException lastException = null;
 
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            try (Connection conn = DriverManager.getConnection(target.masterUrl(), username, password);
+            try (Connection conn = DriverManager.getConnection(target.masterUrl(), props);
                  Statement stmt = conn.createStatement()) {
                 stmt.execute("IF DB_ID(N'" + target.databaseName() + "') IS NULL CREATE DATABASE [" + target.databaseName() + "]");
                 log.info("Verified SQL Server database '{}' exists", target.databaseName());
