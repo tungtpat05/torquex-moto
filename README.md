@@ -21,11 +21,9 @@ Live demo: https://torquex.stup.id.vn
 
 ## 2. Screenshots
 
-> Replace the placeholders below with screenshots captured from the live app (store images in `assets/screenshots/` rather than `docs/`, as `/docs` is gitignored).
-
 | Showroom Hero | Live Racing & Chat |
-|---|---|
-| `![Showroom Hero](assets/screenshots/hero.png)`<br>*Recommended: Landing hero + KTM Factory Fleet section (`/`)* | `![Customer Livestream](assets/screenshots/livestream.png)`<br>*Recommended: Customer watch page (`/live/:id`) with active video stream and live chat* |
+|:---:|:---:|
+| <img src="https://github.com/user-attachments/assets/fff37095-359f-4f48-8850-97b965f056b8" width="100%" alt="TorqueX Moto Showroom Hero" /> | <img src="https://github.com/user-attachments/assets/d11e79b7-b6a4-4ec5-a48f-4cbab5fb9f76" width="100%" alt="TorqueX Moto Live Racing and Chat" /> |
 
 ---
 
@@ -37,12 +35,12 @@ Live demo: https://torquex.stup.id.vn
 - **Live Racing & Support Chat:** Watch live streams (`/live`) with adaptive playback and live chat, or message store staff directly via the persistent 1-on-1 chat widget.
 - **Authentication:** Email/password login and Google OAuth2 backed by `HttpOnly` JWT cookies.
 
-### Staff (`/staff`)
+### Staff
 - **Catalog & Operations:** Manage products, variants, specifications, brands, categories, and Cloudinary media assets, plus showroom delivery status on orders.
 - **Livestream Studio & Control Room:** Configure `DIRECT_HLS` or MediaMTX `RELAY_HLS` broadcasts with backup streams, monitor signal readiness, go live, and moderate live chat (`Pin` / `Delete`).
 - **Support Desk (`/staff/chat`):** Handle incoming customer conversations in a live queue with customer context.
 
-### Admin (`/admin`)
+### Admin 
 - **Account Governance:** View platform user metrics, create and manage internal Staff accounts, reset Staff passwords, and lock/unlock customer accounts.
 
 ---
