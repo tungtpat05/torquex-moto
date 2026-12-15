@@ -16,11 +16,12 @@ services:
     image: bluenviron/mediamtx:latest-ffmpeg
     container_name: torquex-mediamtx
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8888"
     volumes:
       - ./mediamtx.yml:/mediamtx.yml:ro
     networks:
       - torquex-internal
-      - 1panel-network
 
   backend:
     build:
@@ -31,6 +32,8 @@ services:
     depends_on:
       - mssql
       - mediamtx
+    ports:
+      - "127.0.0.1:8081:8081"
     environment:
       SPRING_APPLICATION_NAME: ${SPRING_APPLICATION_NAME:-torquex-moto}
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:sqlserver://mssql:1433;databaseName=TorqueXDB;encrypt=false;trustServerCertificate=true}
@@ -70,7 +73,6 @@ services:
       start_period: 60s
     networks:
       - torquex-internal
-      - 1panel-network
 
   frontend:
     build:
@@ -84,6 +86,8 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    ports:
+      - "127.0.0.1:18080:80"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1 || exit 1"]
       interval: 15s
@@ -91,7 +95,7 @@ services:
       retries: 5
       start_period: 10s
     networks:
-      - 1panel-network
+      - torquex-internal
 
 volumes:
   mssql_data:
@@ -99,5 +103,3 @@ volumes:
 networks:
   torquex-internal:
     driver: bridge
-  1panel-network:
-    external: true
