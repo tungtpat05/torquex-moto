@@ -3,6 +3,7 @@ package com.company.torquexmoto.config;
 import com.company.torquexmoto.security.websocket.StompChannelInterceptor;
 import com.company.torquexmoto.security.websocket.WebSocketAuthHandshakeInterceptor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -30,6 +31,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final WebSocketAuthHandshakeInterceptor handshakeInterceptor;
     private final StompChannelInterceptor stompChannelInterceptor;
 
+    @Value("${app.cors.allowed-origins:}")
+    private String allowedOrigins;
+
     @Bean
     @Primary
     public TaskScheduler stompBrokerTaskScheduler() {
@@ -52,7 +56,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173")
+                .setAllowedOriginPatterns(CorsOriginSupport.parseAllowedOrigins(allowedOrigins).toArray(String[]::new))
                 .addInterceptors(handshakeInterceptor)
                 .setHandshakeHandler(new DefaultHandshakeHandler() {
                     @Override

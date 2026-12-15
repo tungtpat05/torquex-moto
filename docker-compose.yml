@@ -1,12 +1,103 @@
 services:
+  mssql:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    container_name: torquex-mssql
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is required}"
+      MSSQL_PID: "Developer"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    networks:
+      - torquex-internal
+
   mediamtx:
     image: bluenviron/mediamtx:latest-ffmpeg
     container_name: torquex-mediamtx
     restart: unless-stopped
-    ports:
-      - "8554:8554"   # RTSP ingest (FFmpeg workers / local simulator)
-      - "8888:8888"   # HLS / LL-HLS playback
-      - "8889:8889"   # WebRTC WHEP playback
-      - "9997:9997"   # Control API (Spring Boot MediaRelayService)
     volumes:
       - ./mediamtx.yml:/mediamtx.yml:ro
+    networks:
+      - torquex-internal
+      - 1panel-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: torquex-backend
+    restart: unless-stopped
+    depends_on:
+      - mssql
+      - mediamtx
+    environment:
+      SPRING_APPLICATION_NAME: ${SPRING_APPLICATION_NAME:-torquex-moto}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:sqlserver://mssql:1433;databaseName=TorqueXDB;encrypt=false;trustServerCertificate=true}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-sa}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?SPRING_DATASOURCE_PASSWORD is required}
+      SERVER_PORT: ${SERVER_PORT:-8081}
+      SPRING_JPA_SHOW_SQL: ${SPRING_JPA_SHOW_SQL:-false}
+      APP_AUTO_CREATE_DB: ${APP_AUTO_CREATE_DB:-true}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS is required}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      OAUTH2_GOOGLE_CLIENT_ID: ${OAUTH2_GOOGLE_CLIENT_ID:?OAUTH2_GOOGLE_CLIENT_ID is required}
+      OAUTH2_GOOGLE_CLIENT_SECRET: ${OAUTH2_GOOGLE_CLIENT_SECRET:?OAUTH2_GOOGLE_CLIENT_SECRET is required}
+      OAUTH2_SUCCESS_REDIRECT_URL: ${OAUTH2_SUCCESS_REDIRECT_URL:?OAUTH2_SUCCESS_REDIRECT_URL is required}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:?CLOUDINARY_CLOUD_NAME is required}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:?CLOUDINARY_API_KEY is required}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:?CLOUDINARY_API_SECRET is required}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-torquex-moto}
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+      PAYOS_BASE_URL: ${PAYOS_BASE_URL:-https://api-merchant.payos.vn}
+      PAYMENT_USD_TO_VND_RATE: ${PAYMENT_USD_TO_VND_RATE:-1}
+      PAYMENT_ORDER_HOLD_HOURS: ${PAYMENT_ORDER_HOLD_HOURS:-24}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:?FRONTEND_BASE_URL is required}
+      MEDIAMTX_API_URL: ${MEDIAMTX_API_URL:-http://mediamtx:9997}
+      MEDIAMTX_HLS_PUBLIC_BASE_URL: ${MEDIAMTX_HLS_PUBLIC_BASE_URL:-/hls}
+      MEDIAMTX_RTSP_INGEST_BASE_URL: ${MEDIAMTX_RTSP_INGEST_BASE_URL:-rtsp://127.0.0.1:8554}
+      LOG_LEVEL_SECURITY: ${LOG_LEVEL_SECURITY:-INFO}
+      LOG_LEVEL_OAUTH2: ${LOG_LEVEL_OAUTH2:-INFO}
+      LOG_LEVEL_REST_TEMPLATE: ${LOG_LEVEL_REST_TEMPLATE:-INFO}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/api/v1/products"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - torquex-internal
+      - 1panel-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+        VITE_BACKEND_URL: ${VITE_BACKEND_URL:-}
+        VITE_WS_URL: ${VITE_WS_URL:-}
+    container_name: torquex-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - 1panel-network
+
+volumes:
+  mssql_data:
+
+networks:
+  torquex-internal:
+    driver: bridge
+  1panel-network:
+    external: true

@@ -14,7 +14,7 @@ spring:
     enabled: true
 
   jpa:
-    show-sql: true
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
     hibernate:
       ddl-auto: none
 
@@ -27,9 +27,16 @@ spring:
             client-secret: ${OAUTH2_GOOGLE_CLIENT_SECRET}
 
 server:
-  port: ${SERVER_PORT}
+  port: ${SERVER_PORT:8081}
+  forward-headers-strategy: framework
 
 app:
+  datasource:
+    auto-create-db: ${APP_AUTO_CREATE_DB:false}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  security:
+    cookie-secure: ${COOKIE_SECURE:false}
   oauth2:
     success-redirect-url: ${OAUTH2_SUCCESS_REDIRECT_URL}
   payment:
@@ -60,8 +67,7 @@ media:
 
 logging:
   level:
-
-    org.springframework.security: TRACE
-    org.springframework.security.oauth2: TRACE
-    org.springframework.web.client.RestTemplate: DEBUG
+    org.springframework.security: ${LOG_LEVEL_SECURITY:INFO}
+    org.springframework.security.oauth2: ${LOG_LEVEL_OAUTH2:INFO}
+    org.springframework.web.client.RestTemplate: ${LOG_LEVEL_REST_TEMPLATE:INFO}
 
